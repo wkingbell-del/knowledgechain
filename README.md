@@ -1,13 +1,14 @@
 # KnowledgeChain
 
-**Version 2.** `knowledgechain.html` est une application autonome en un seul fichier HTML (français, pensée mobile d'abord, thème sombre) : un journal de connaissance local avec un vrai chaînage SHA-256. Cette version remplace la v1 sans changer le nom du fichier ni la clé de stockage.
+**Version 3.** `knowledgechain.html` est une application autonome en un seul fichier HTML (français, pensée mobile d'abord, thème sombre) : un journal de connaissance local avec un vrai chaînage SHA-256. Elle est accompagnée de `verifier.html`, un vérificateur externe autonome qui relit un export JSON sans l'application. Cette version remplace la v2 sans changer le nom du fichier ni la clé de stockage.
 
 ## À savoir d'abord
 
 - **100 % local** : aucune donnée ne quitte l'appareil. Pas de compte, pas de serveur, aucune requête réseau.
 - **Une seule personne** : les boutons Valider et Rejeter enregistrent vos propres clics. Ce n'est ni une blockchain, ni un consensus décentralisé.
 - **Règles** : 3 validations → Vérifié ; 1 rejet → En révision. Une révision crée une nouvelle contribution qui cible l'ancienne, conservée et marquée comme remplacée.
-- **Compteurs honnêtes** : ils partent de 0 et sont calculés à partir des blocs réellement enregistrés.
+- **Rectification** : une contribution ne se modifie jamais sur place. « Rectifier » ajoute un nouveau bloc qui référence l'ancien (`rectifies`) ; l'ancien reste dans la chaîne et passe en statut « Rectifiée ». Ses votes sont clos.
+- **Compteurs honnêtes** : ils partent de 0 et sont calculés à partir des blocs réellement enregistrés ; quand une recherche ou un filtre est actif, ils reflètent le résultat filtré et la portée (« sur N contributions archivées ») est affichée.
 - **Compatibilité** : les blocs créés avec la v1 restent vérifiables et ne sont pas réécrits (voir plus bas).
 
 ## Ouvrir sur le téléphone
@@ -17,6 +18,41 @@
 3. Éviter les aperçus intégrés (Gmail, Drive, gestionnaire de fichiers) : le stockage local ou Web Crypto peut y être bloqué. Si c'est le cas, un bandeau dans l'application le signale.
 
 Les données restent dans le stockage local de Chrome (clé `knowledgechain.v1`, conservée telle quelle pour ne pas perdre les données existantes). Effacer les données du navigateur ou désinstaller Chrome les supprime : exporter régulièrement.
+
+## Nouveautés de la version 3
+
+### 1. Rectification sans casser la chaîne
+
+Un bloc déjà enregistré n'est jamais réécrit (son hash et tous les `prevHash` suivants changeraient). Pour corriger une contribution :
+
+- bouton **Rectifier** sur la carte (ou dans Détails) → formulaire pré-rempli (titre, domaine, contenu, tags, case expert), bandeau « Rectification de la contribution #N » ;
+- à l'envoi, un **nouveau bloc** est ajouté avec le champ `rectifies: N` (numéro d'entrée de la contribution rectifiée), couvert par le hash canonique v2 ;
+- l'ancienne contribution reste visible dans le flux et dans la chaîne : badge **« Rectifiée · #N »** (N = nouvelle entrée), ligne « Rectifie #N » sur la nouvelle, lien dans la fiche Détails et dans les exports JSON et Markdown ;
+- les votes sont clos : une contribution rectifiée n'accepte plus ni validation, ni rejet, ni révision, ni seconde rectification.
+
+**Choix documentés.** La rectification d'une contribution « En attente » ou « Vérifiée » est permise. Rectifier une rectification est autorisé (chaîne de corrections #1 ← #7 ← #10). En revanche, on ne peut pas rectifier une contribution « En révision » (il faut d'abord la réviser), ni réviser une contribution rectifiée, ni combiner `revisionOf` et `rectifies` dans un même bloc. Les blocs hérités v1 n'admettent pas `rectifies` (champ réservé aux blocs `hashVersion: 2`) : la règle v1 de hachage reste intacte. **Pas d'ajout de tag après coup** : ce serait une modification sur place ; on rectifie l'entrée avec ses tags corrigés. Le statut « Rectifiée » est dérivé des blocs présents (`replacedBy`), jamais stocké à part.
+
+### 2. Recherche et tags
+
+- **Champ de recherche** (`#searchInput`) : porte sur le **titre, le contenu et les tags**, insensible à la casse et aux accents (repli `é→e`, etc.), multi-mots (tous les mots doivent être présents). Le libellé de domaine n'est pas inclus : le filtre de domaine existe séparément.
+- **Filtres** : par domaine, par tag (liste déroulante des tags présents + clic sur un tag d'une carte) et par statut (**Vérifié / En révision / Rectifié** — l'option « En attente » couvre les contributions non vérifiées en attente).
+- **Compteurs filtrés** : quand un critère est actif, les cartes de statistiques affichent le résultat réel filtré, avec la portée « sur N contributions archivées » et des libellés adaptés (« Savoirs trouvés », « Vérifiés dans les résultats »). Un état vide explicite propose d'effacer les filtres.
+
+### 3. Vérificateur externe `verifier.html`
+
+`verifier.html` est un fichier HTML autonome, hors ligne, sans dépendance ni requête réseau. Il prend un export JSON (fichier choisi ou JSON collé) et **recalcule toute la chaîne sans l'application** :
+
+- SHA-256 implémenté en **JavaScript pur** (donc indépendant de Web Crypto, qui n'est pas garanti en `file://` sur certains navigateurs) ;
+- JSON canonique (clés triées récursivement, compact) pour les blocs `hashVersion: 2` ; règle héritée v1 (ordre de champs fixe) pour les blocs sans `hashVersion` ou `hashVersion: 1` ;
+- contrôle des numéros `seq`, des `prevHash` et des hashes recalculés, bloc par bloc ;
+- verdict **« Chaîne valide »** (nombre de blocs, d'entrées, de votes, répartition canonique v2 / hérité v1, dernier hash) ou **« Chaîne invalide »** avec la **première entrée corrompue** : position, numéro de bloc, type, raison et code d'anomalie (`hash`, `link`, `seq`, `format`, `version`, `json`…).
+- Il vérifie la chaîne (hashes et liens) mais ne rejoue pas les règles de statut (votes, révisions, rectifications) : pour cela, l'écran Intégrité de l'application contrôle le fichier avant import.
+- Le HTML se suffit à lui-même : le CSS, le noyau et l'interface sont embarqués. Ouvert en local, il fonctionne sans connexion.
+
+### 4. Compatibilité et format
+
+- Le format d'export courant passe à `version: 3`. Les blocs restent inchangés au format v2 (`hashVersion: 2`, JSON canonique) ou v1 hérité ; les exports v1 et v2 restent importables et vérifiables.
+- La clé de stockage locale `knowledgechain.v1` est conservée : les données existantes ne sont pas perdues.
 
 ## Nouveautés de la version 2
 
@@ -74,9 +110,10 @@ L'import direct ordinaire (bouton Importer de la sauvegarde) vérifie lui aussi 
 ## Utilisation
 
 - **Contribuer** : titre (120 caractères max), domaine, contenu (30 000 max), jusqu'à 12 tags de 30 caractères, case « expert » optionnelle. Chaque contribution est un bloc v2.
-- **Flux** : recherche, filtre par domaine, détail d'une contribution, Valider, Rejeter avec motif, Réviser.
-- **Intégrité** : vérification complète, vérification d'un fichier JSON avant import, export Markdown du carnet, aperçu/copie Markdown, export/import JSON, effacement.
-- **Exporter / Importer (JSON)** : l'export contient le format `knowledgechain`, la version 2, la date d'export, le profil local et tous les blocs avec leurs hashes (`knowledgechain-export-<horodatage>.json`). L'import accepte v1 et v2, vérifie toute la chaîne avant de remplacer les données locales.
+- **Flux** : recherche (titre, contenu, tags), filtres par domaine, tag et statut, détail d'une contribution, Valider, Rejeter avec motif, Réviser, Rectifier.
+- **Intégrité** : vérification complète, vérification d'un fichier JSON avant import, export Markdown du carnet, aperçu/copie Markdown, export/import JSON, effacement, et mode d'emploi du vérificateur externe `verifier.html` à fournir à côté.
+- **Exporter / Importer (JSON)** : l'export contient le format `knowledgechain`, la version 3, la date d'export, le profil local et tous les blocs avec leurs hashes (`knowledgechain-export-<horodatage>.json`). L'import accepte v1, v2 et v3, vérifie toute la chaîne avant de remplacer les données locales.
+- **Vérifier hors application** : ouvrir `verifier.html` (dans le même dossier ou ailleurs), choisir l'export JSON ou coller son contenu, puis « Vérifier la chaîne ».
 - **Effacer** : supprime les blocs et le profil de ce navigateur, sans toucher aux fichiers JSON ou Markdown déjà exportés.
 
 ## Chaînage et limites
@@ -87,11 +124,21 @@ Chaque contribution et chaque vote sont des blocs séparés avec un numéro croi
 - **Non garanti** : aucune signature ni identité vérifiée (le profil est un identifiant aléatoire) ; une **réécriture complète** de toute la chaîne avec recalcul de tous les hashes, ou la suppression des derniers blocs, n'est pas détectable sans ancrage externe. Le Markdown exporté ne prouve pas l'intégrité à lui seul.
 - Il n'y a ni service worker ni PWA installable : le fichier fonctionne sans connexion parce qu'il est ouvert localement, pas via un cache hors-ligne.
 
+## Vérifié / non vérifié (v3)
+
+Testé automatiquement en Chromium de bureau (mode sans tête, `file://`, 360×740 et 320×640) : noyau (canonicalisation, chaînage, rectification, règles de vote, recherche/filtres, exports JSON et Markdown), parcours d'interface (ajout, 3 validations → Vérifié, rejet → En révision, rectification, recherche, filtres et compteurs, persistance après rechargement, import v1 → chaîne mixte), vérificateur externe sur exports v3/v1/mixte valides et altérés, zéro requête réseau, zéro erreur JS, pas de débordement horizontal.
+
+**Reste à confirmer sur le TECNO (Android 11, Chrome)** : ouverture réelle en `file://`, disponibilité de Web Crypto, téléchargements des exports JSON/Markdown, sélecteur de fichier pour l'import et le vérificateur, copie dans le presse-papiers, rendu visuel et confort tactile réels.
+
+## Licence
+
+Aucun fichier LICENSE n'est joint : la licence du projet KnowledgeChain n'est pas encore décidée.
+
 ## Crédits et licences
 
 ### disclosure-ledger — licence MIT
 
-Idées reprises pour la v2 : le **JSON canonique avant hachage** (sérialisation déterministe) et la vérification d'intégrité de type registre. Aucun code source de disclosure-ledger n'a été copié textuellement dans `knowledgechain.html` ; l'implémentation (canonicalisation, chaînage, interface) a été écrite pour KnowledgeChain. Le crédit figure aussi dans un commentaire en tête de `knowledgechain.html`.
+Idées reprises pour la v2 (et conservées en v3) : le **JSON canonique avant hachage** (sérialisation déterministe) et la vérification d'intégrité de type registre. Aucun code source de disclosure-ledger n'a été copié textuellement dans `knowledgechain.html` ; l'implémentation (canonicalisation, chaînage, interface) a été écrite pour KnowledgeChain. Le crédit figure aussi dans un commentaire en tête de `knowledgechain.html`.
 
 Source : [HanawaBanana/disclosure-ledger](https://github.com/HanawaBanana/disclosure-ledger), licence MIT.
 

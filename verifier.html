@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vérificateur externe — KnowledgeChain</title>
+<meta name="description" content="Vérificateur externe autonome de KnowledgeChain : relit un export JSON et recalcule toute la chaîne SHA-256 hors application, sans réseau, avec un SHA-256 en JavaScript pur.">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #0b1020; color: #e6ebff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 16px; line-height: 1.5;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 16px 14px 32px; }
+  h1 { font-size: 1.3rem; line-height: 1.25; margin: 6px 0 4px; }
+  .sub { color: #9fb0d0; font-size: 0.86rem; margin: 0 0 14px; }
+  .card {
+    background: linear-gradient(150deg, rgba(99,102,241,0.12), rgba(139,92,246,0.05));
+    border: 1px solid rgba(148,163,184,0.22); border-radius: 14px;
+    padding: 14px; margin: 0 0 12px; min-width: 0;
+  }
+  h2 { font-size: 0.98rem; margin: 0 0 8px; }
+  label { display: block; font-size: 0.84rem; color: #c7d2fe; margin: 0 0 5px; font-weight: 600; }
+  input[type="file"] {
+    width: 100%; color: #9fb0d0; font: inherit; font-size: 0.82rem;
+    background: rgba(8,12,26,0.5); border: 1px dashed rgba(148,163,184,0.4);
+    border-radius: 10px; padding: 9px;
+  }
+  input[type="file"]::file-selector-button {
+    font: inherit; font-weight: 700; color: #eef2ff; background: rgba(129,140,248,0.22);
+    border: 1px solid rgba(129,140,248,0.4); border-radius: 8px; padding: 7px 10px; margin-right: 9px; cursor: pointer;
+  }
+  textarea {
+    width: 100%; min-height: 108px; margin-top: 10px; resize: vertical;
+    background: rgba(8,12,26,0.6); color: #e6ebff; border: 1px solid rgba(148,163,184,0.28);
+    border-radius: 10px; padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem;
+  }
+  textarea:focus, input[type="file"]:focus-visible, button:focus-visible {
+    outline: none; border-color: #a5b4fc; box-shadow: 0 0 0 3px rgba(129,140,248,0.25);
+  }
+  button {
+    display: block; width: 100%; margin-top: 12px; padding: 12px 14px; border: 0; border-radius: 10px;
+    background: linear-gradient(90deg, #6366f1, #8b5cf6); color: #fff; font: inherit; font-weight: 800; cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:disabled { opacity: 0.6; cursor: default; }
+  .verdict { border-radius: 14px; padding: 13px 14px; margin: 0 0 12px; border: 1px solid; overflow-wrap: anywhere; }
+  .verdict h2 { font-size: 1.06rem; margin: 0 0 4px; }
+  .verdict p { margin: 4px 0 0; font-size: 0.87rem; }
+  .verdict.ok { background: rgba(16,185,129,0.12); border-color: rgba(52,211,153,0.45); color: #d1fae5; }
+  .verdict.ko { background: rgba(244,63,94,0.12); border-color: rgba(251,113,133,0.5); color: #ffe4e6; }
+  .verdict.idle { background: rgba(148,163,184,0.08); border-color: rgba(148,163,184,0.28); color: #cbd5e1; }
+  .verdict.ko code, .verdict.ok code { color: inherit; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem; overflow-wrap: anywhere; }
+  ul { margin: 6px 0 0; padding-left: 18px; font-size: 0.85rem; }
+  li { margin: 0 0 4px; overflow-wrap: anywhere; }
+  .hash { display: block; margin-top: 6px; color: #c7d2fe; }
+  .note { color: #9fb0d0; font-size: 0.8rem; margin: 0; }
+  footer { color: #7c8db0; font-size: 0.74rem; text-align: center; margin-top: 14px; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Vérificateur externe KnowledgeChain</h1>
+  <p class="sub">Outil autonome, sans l’application et sans réseau : recalcule les SHA-256 et les liens de toute la chaîne à partir d’un export JSON.</p>
+
+  <section class="card" aria-labelledby="choix-titre">
+    <h2 id="choix-titre">1. Export JSON à contrôler</h2>
+    <label for="fichier">Choisir le fichier exporté par KnowledgeChain (.json)</label>
+    <input type="file" id="fichier" accept="application/json,.json">
+    <label for="coller" style="margin-top:12px">…ou coller ici le contenu JSON de l’export</label>
+    <textarea id="coller" spellcheck="false" autocomplete="off" placeholder='{"format":"knowledgechain","version":3,"profile":{…},"blocks":[…]}'></textarea>
+    <button type="button" id="verifierBtn">Vérifier la chaîne</button>
+  </section>
+
+  <section id="resultat" class="verdict idle" role="status" aria-live="polite">
+    <h2 id="verdictTitre">Aucune vérification</h2>
+    <p id="verdictTexte">Choisissez un export ou collez son JSON, puis touchez « Vérifier la chaîne ».</p>
+  </section>
+
+  <section class="card" aria-labelledby="details-titre" id="details" hidden>
+    <h2 id="details-titre">Détail du recalcul</h2>
+    <ul id="detailsListe"></ul>
+  </section>
+
+  <section class="card" aria-labelledby="regles-titre">
+    <h2 id="regles-titre">Ce que fait ce vérificateur</h2>
+    <ul>
+      <li>Pour chaque bloc, de #1 au dernier : numéro continu, <code>prevHash</code> égal au hash du bloc précédent, puis SHA-256 recalculé et comparé au hash enregistré.</li>
+      <li>Bloc en JSON canonique (<code>hashVersion: 2</code>, format des exports v2 et v3) : clés triées récursivement, compact, sans <code>hash</code> ni <code>hashVersion</code>, puis <code>hashVersion: 2</code> ajouté. C’est aussi ce qui couvre le champ <code>rectifies</code> des rectifications.</li>
+      <li>Bloc hérité v1 (sans <code>hashVersion</code>, ou <code>hashVersion: 1</code>) : ancienne règle à ordre de champs fixe, pour que les vieux exports restent vérifiables.</li>
+      <li>SHA-256 calculé en JavaScript pur (aucun appel à Web Crypto) : le contrôle fonctionne même quand la page est ouverte en <code>file://</code>, sans HTTPS.</li>
+    </ul>
+    <p class="note">Ce vérificateur contrôle l’intégrité des hashes et du chaînage. Il ne rejoue pas les règles de statut (validations, rejets, révision, rectification), ne vérifie aucune identité et ne détecte pas une chaîne entièrement réécrite. Pour les règles métier, utilisez l’écran Intégrité de l’application.</p>
+  </section>
+
+  <footer>KnowledgeChain · vérificateur externe · fonctionne hors ligne, aucune donnée envoyée sur le réseau.</footer>
+</main>
+
+<script>
+/* KnowledgeChain — vérificateur externe : SHA-256 en JavaScript pur + JSON canonique + règles de hachage v1/v2/v3.
+   Autonome : ne dépend ni de l'application, ni de Web Crypto, ni du réseau. Expose window.KnowledgeChainVerifier (et module.exports sous Node). */
+var KnowledgeChainVerifier = (function () {
+  'use strict';
+
+  var ZERO_HASH = new Array(65).join('0');
+  var FIELDS = ['tech', 'medecine', 'droit', 'artisanat', 'science', 'autre'];
+  var HEX64 = /^[0-9a-f]{64}$/;
+  var PROFILE_ID = /^kc_[0-9a-f]{32}$/;
+
+  /* ---------- SHA-256 (FIPS 180-4), JavaScript pur ---------- */
+  var K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+
+  function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+
+  function utf8Bytes(text) {
+    if (typeof TextEncoder === 'function') return new TextEncoder().encode(text);
+    /* Repli pour un navigateur ancien sans TextEncoder : encodage UTF-8 manuel. */
+    var out = [];
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i);
+      if (c >= 0xd800 && c <= 0xdbff && i + 1 < text.length) {
+        var lo = text.charCodeAt(i + 1);
+        if (lo >= 0xdc00 && lo <= 0xdfff) { c = 0x10000 + ((c - 0xd800) << 10) + (lo - 0xdc00); i++; }
+      }
+      if (c < 0x80) out.push(c);
+      else if (c < 0x800) out.push(0xc0 | (c >> 6), 0x80 | (c & 63));
+      else if (c < 0x10000) out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+      else out.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    }
+    return new Uint8Array(out);
+  }
+
+  function sha256Hex(text) {
+    var bytes = utf8Bytes(String(text));
+    var len = bytes.length;
+    var total = (((len + 9) + 63) >> 6) << 6;   /* longueur + 0x80 + 8 octets de taille, arrondie à 64 */
+    var buf = new Uint8Array(total);
+    buf.set(bytes);
+    buf[len] = 0x80;
+    var view = new DataView(buf.buffer);
+    view.setUint32(total - 8, Math.floor(len / 0x20000000));
+    view.setUint32(total - 4, (len << 3) >>> 0);
+
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var w = new Uint32Array(64);
+    for (var off = 0; off < total; off += 64) {
+      var i;
+      for (i = 0; i < 16; i++) w[i] = view.getUint32(off + i * 4);
+      for (i = 16; i < 64; i++) {
+        var s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        var s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (i = 0; i < 64; i++) {
+        var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        var ch = (e & f) ^ (~e & g);
+        var t1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+        var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var t2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+      H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+    }
+    var hex = '';
+    for (var j = 0; j < 8; j++) hex += ('00000000' + H[j].toString(16)).slice(-8);
+    return hex;
+  }
+
+  /* ---------- JSON canonique et règles de hachage (identiques à l'application) ---------- */
+  function canonicalJSON(value) {
+    if (value === null) return 'null';
+    var t = typeof value;
+    if (t === 'string' || t === 'boolean') return JSON.stringify(value);
+    if (t === 'number') {
+      if (!isFinite(value)) throw new Error('Nombre non fini : non sérialisable en JSON canonique.');
+      return JSON.stringify(value);
+    }
+    if (Array.isArray(value)) {
+      return '[' + value.map(function (v) { return canonicalJSON(v === undefined ? null : v); }).join(',') + ']';
+    }
+    if (t === 'object') {
+      var keys = Object.keys(value).filter(function (k) { return value[k] !== undefined; }).sort();
+      return '{' + keys.map(function (k) { return JSON.stringify(k) + ':' + canonicalJSON(value[k]); }).join(',') + '}';
+    }
+    throw new Error('Type non sérialisable en JSON canonique : ' + t);
+  }
+
+  /* Bloc hérité v1 : ordre de champs fixe, sans hashVersion. */
+  function canonicalBlockV1(b) {
+    if (b.type === 'entry') {
+      return JSON.stringify({
+        type: 'entry', seq: b.seq, prevHash: b.prevHash, timestamp: b.timestamp,
+        author: b.author, title: b.title, field: b.field, content: b.content,
+        tags: b.tags, expert: b.expert, revisionOf: b.revisionOf
+      });
+    }
+    return JSON.stringify({
+      type: 'vote', seq: b.seq, prevHash: b.prevHash, timestamp: b.timestamp,
+      validator: b.validator, target: b.target, vote: b.vote, note: b.note
+    });
+  }
+
+  /* Bloc canonique v2/v3 : tous les champs sauf hash et hashVersion, en JSON canonique, puis hashVersion: 2. */
+  function canonicalBlockV2(b) {
+    var payload = {};
+    Object.keys(b).forEach(function (k) {
+      if (k !== 'hash' && k !== 'hashVersion' && b[k] !== undefined) payload[k] = b[k];
+    });
+    payload.hashVersion = 2;
+    return canonicalJSON(payload);
+  }
+
+  function canonicalBlock(b) {
+    return b.hashVersion === 2 ? canonicalBlockV2(b) : canonicalBlockV1(b);
+  }
+
+  /* ---------- Contrôle de structure minimal (ce que l'application exigerait pour hacher) ---------- */
+  function shapeError(msg, code) { var e = new Error(msg); e.code = code || 'structure'; throw e; }
+
+  var V1_ENTRY_KEYS = ['type', 'seq', 'prevHash', 'timestamp', 'author', 'title', 'field', 'content', 'tags', 'expert', 'revisionOf', 'hash'];
+  var V1_VOTE_KEYS = ['type', 'seq', 'prevHash', 'timestamp', 'validator', 'target', 'vote', 'note', 'hash'];
+
+  function isInt(v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v; }
+
+  function checkShape(b, index) {
+    if (b === null || typeof b !== 'object' || Array.isArray(b)) shapeError('objet bloc attendu.');
+    if (b.type !== 'entry' && b.type !== 'vote') shapeError('type de bloc inconnu (attendu : entry ou vote).');
+    if (!isInt(b.seq) || b.seq < 1) shapeError('numéro de bloc invalide.');
+    if (typeof b.prevHash !== 'string' || !HEX64.test(b.prevHash)) shapeError('prevHash n’est pas un hash hexadécimal de 64 caractères.');
+    if (typeof b.hash !== 'string' || !HEX64.test(b.hash)) shapeError('hash absent ou invalide.', 'hash');
+    if (b.hashVersion !== undefined && b.hashVersion !== 1 && b.hashVersion !== 2) shapeError('format de hachage inconnu (hashVersion attendu : 1 ou 2).', 'hashVersion');
+    if (typeof b.timestamp !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(b.timestamp)) shapeError('horodatage invalide (format ISO attendu).');
+    if (b.type === 'entry') {
+      if (b.hashVersion !== 2) {
+        var extra = Object.keys(b).filter(function (k) { return V1_ENTRY_KEYS.indexOf(k) === -1; });
+        if (extra.length) shapeError('champ non prévu dans un bloc hérité v1 : ' + extra.join(', ') + '.', 'version');
+      }
+      if (typeof b.author !== 'string' || !PROFILE_ID.test(b.author)) shapeError('auteur invalide.');
+      if (typeof b.title !== 'string' || !b.title.trim() || b.title.length > 120) shapeError('titre manquant ou trop long (120 caractères max).');
+      if (FIELDS.indexOf(b.field) === -1) shapeError('domaine inconnu.');
+      if (typeof b.content !== 'string' || !b.content.trim() || b.content.length > 30000) shapeError('contenu manquant ou trop long (30 000 caractères max).');
+      if (!Array.isArray(b.tags) || b.tags.length > 12 || b.tags.some(function (t) { return typeof t !== 'string' || !t.length || t.length > 30; })) shapeError('tags invalides.');
+      if (typeof b.expert !== 'boolean') shapeError('déclaration de connaissances invalide.');
+      if (!(b.revisionOf === null || (isInt(b.revisionOf) && b.revisionOf >= 1))) shapeError('référence de révision invalide.');
+      if (b.rectifies !== undefined && b.rectifies !== null && (!isInt(b.rectifies) || b.rectifies < 1)) shapeError('référence de rectification invalide.');
+      if (b.revisionOf !== null && b.rectifies !== undefined && b.rectifies !== null) shapeError('un bloc ne peut pas être à la fois une révision et une rectification.');
+    } else {
+      if (b.hashVersion !== 2) {
+        var extraV = Object.keys(b).filter(function (k) { return V1_VOTE_KEYS.indexOf(k) === -1; });
+        if (extraV.length) shapeError('champ non prévu dans un bloc hérité v1 : ' + extraV.join(', ') + '.', 'version');
+      }
+      if (typeof b.validator !== 'string' || !PROFILE_ID.test(b.validator)) shapeError('validateur invalide.');
+      if (!isInt(b.target) || b.target < 1) shapeError('contribution ciblée invalide.');
+      if (b.vote !== 'approve' && b.vote !== 'reject') shapeError('type de vote inconnu.');
+      if (typeof b.note !== 'string' || b.note.length > 300) shapeError('note de vote invalide.');
+    }
+    return index;
+  }
+
+  /* ---------- Vérification complète, bloc par bloc ---------- */
+  function verifyExport(data) {
+    var fail = function (index, seq, type, code, message) {
+      return { ok: false, code: code, index: index, seq: seq, type: type, message: message };
+    };
+    if (data === null || typeof data !== 'object' || Array.isArray(data)) return fail(null, null, null, 'format', 'Racine JSON invalide : un objet export est attendu.');
+    if (data.format !== 'knowledgechain') return fail(null, null, null, 'format', 'Ce fichier n’est pas un export KnowledgeChain (format attendu : "knowledgechain").');
+    if (data.version !== 1 && data.version !== 2 && data.version !== 3) return fail(null, null, null, 'format', 'Version d’export non prise en charge (' + String(data.version) + ' ; attendu : 1, 2 ou 3).');
+    if (!Array.isArray(data.blocks)) return fail(null, null, null, 'format', 'Liste des blocs manquante.');
+
+    var stats = { blocks: data.blocks.length, entries: 0, votes: 0, canonical: 0, legacy: 0 };
+    var prev = ZERO_HASH;
+    for (var i = 0; i < data.blocks.length; i++) {
+      var b = data.blocks[i];
+      var seq = (b && isInt(b.seq)) ? b.seq : null;
+      var type = (b && typeof b.type === 'string') ? b.type : null;
+      var label = seq !== null ? 'bloc #' + seq : 'bloc à l’index ' + (i + 1);
+      try {
+        checkShape(b, i);
+        if (data.version === 1 && b.hashVersion !== undefined) shapeError('format de hachage déclaré dans une sauvegarde de version 1.', 'version');
+        if (b.seq !== i + 1) shapeError('numéro inattendu (' + b.seq + ' au lieu de ' + (i + 1) + ') : bloc manquant, déplacé ou dupliqué.', 'seq');
+        var expected = canonicalBlock(b);
+        var hash = sha256Hex(expected);
+        if (b.hashVersion !== 2) stats.legacy++; else stats.canonical++;
+        if (b.prevHash !== prev) shapeError('prevHash ne correspond pas au hash du bloc précédent.', 'link');
+        if (hash !== b.hash) shapeError('hash recalculé différent du hash enregistré.', 'hash');
+        prev = b.hash;
+        if (b.type === 'entry') stats.entries++; else stats.votes++;
+      } catch (e) {
+        return fail(i, seq, type, e.code || 'structure', label + ' (' + (type === 'vote' ? 'vote' : 'contribution') + ') : ' + e.message + ' Première entrée corrompue.');
+      }
+    }
+    return { ok: true, stats: stats, lastHash: prev };
+  }
+
+  /* Texte JSON → verdict. Ne lève jamais : renvoie toujours un objet verdict. */
+  function verifyText(text) {
+    var data;
+    if (typeof text !== 'string' || !text.trim()) return { ok: false, code: 'json', index: null, seq: null, type: null, message: 'Aucun contenu JSON à vérifier.' };
+    try { data = JSON.parse(text); }
+    catch (e) { return { ok: false, code: 'json', index: null, seq: null, type: null, message: 'JSON illisible : ' + (e && e.message ? e.message : String(e)) }; }
+    return verifyExport(data);
+  }
+
+  var api = { sha256Hex: sha256Hex, canonicalJSON: canonicalJSON, canonicalBlock: canonicalBlock, verifyExport: verifyExport, verifyText: verifyText };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (typeof window !== 'undefined') window.KnowledgeChainVerifier = api;
+  return api;
+})();
+</script>
+<script>
+/* Interface du vérificateur (aucune dépendance, aucun réseau). */
+(function () {
+  'use strict';
+  if (typeof document === 'undefined') return;
+  var V = window.KnowledgeChainVerifier;
+  var $ = function (id) { return document.getElementById(id); };
+  var MAX_FILE = 5 * 1024 * 1024;
+
+  function esc(v) {
+    return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function show(kind, title, html, lines) {
+    var box = $('resultat');
+    box.className = 'verdict ' + kind;
+    $('verdictTitre').textContent = title;
+    $('verdictTexte').innerHTML = html;
+    var details = $('details');
+    var list = $('detailsListe');
+    if (lines && lines.length) {
+      list.innerHTML = lines.map(function (l) { return '<li>' + l + '</li>'; }).join('');
+      details.hidden = false;
+    } else {
+      list.innerHTML = '';
+      details.hidden = true;
+    }
+  }
+
+  function render(result) {
+    if (!result || result.ok !== true) {
+      var r = result || {};
+      var where = '';
+      if (r.index !== null && r.index !== undefined) {
+        where = '<p><strong>Position :</strong> bloc n° ' + (r.index + 1) + (r.seq !== null && r.seq !== undefined ? ' (' + esc(r.seq >= 1 ? '#' + r.seq : 'numéro invalide') + ', ' + (r.type === 'vote' ? 'vote' : 'contribution') + ')' : '') + '</p>';
+      }
+      var code = r.code ? '<p><strong>Type d’anomalie :</strong> <code>' + esc(r.code) + '</code></p>' : '';
+      show('ko', 'Chaîne invalide', '<p>' + esc(r.message || 'Anomalie inconnue.') + '</p>' + where + code, null);
+      return;
+    }
+    var s = result.stats;
+    var lines = [
+      'Blocs examinés : <strong>' + s.blocks + '</strong> — ' + s.entries + ' contribution(s), ' + s.votes + ' vote(s).',
+      'Format des hashes recalculés : ' + s.canonical + ' en JSON canonique (hashVersion 2), ' + s.legacy + ' en règle héritée v1.',
+      'Dernier hash de la chaîne : <code class="hash">' + esc(s.blocks ? result.lastHash : '— (chaîne vide)') + '</code>'
+    ];
+    var text = s.blocks === 0
+      ? '<p>Chaîne vide : aucun bloc à vérifier, donc rien d’incohérent.</p>'
+      : '<p>' + s.entries + ' contribution(s) et ' + s.votes + ' vote(s) vérifiés : chaque <code>prevHash</code> et chaque SHA-256 recalculé correspondent aux valeurs enregistrées.</p>';
+    show('ok', 'Chaîne valide', text, lines);
+  }
+
+  function run(text) {
+    try {
+      render(V.verifyText(String(text)));
+    } catch (e) {
+      show('ko', 'Chaîne invalide', '<p>Vérification impossible : ' + esc(e && e.message ? e.message : String(e)) + '</p>', null);
+    }
+  }
+
+  function readFile(file, done) {
+    if (typeof file.text === 'function') { file.text().then(done, function () { done(null); }); return; }
+    var reader = new FileReader();
+    reader.onload = function () { done(String(reader.result)); };
+    reader.onerror = function () { done(null); };
+    reader.readAsText(file);
+  }
+
+  var fichier = $('fichier');
+  if (fichier) fichier.addEventListener('change', function (ev) {
+    var file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    if (file.size > MAX_FILE) {
+      show('ko', 'Chaîne invalide', '<p>Fichier trop volumineux : 5 Mo maximum.</p>', null);
+      ev.target.value = '';
+      return;
+    }
+    show('idle', 'Lecture du fichier…', '<p>' + esc(file.name) + '</p>', null);
+    readFile(file, function (text) {
+      if (text === null) { show('ko', 'Chaîne invalide', '<p>Lecture du fichier impossible.</p>', null); return; }
+      $('coller').value = text;
+      run(text);
+    });
+  });
+
+  var btn = $('verifierBtn');
+  if (btn) btn.addEventListener('click', function () {
+    var text = $('coller').value;
+    if (!text.trim()) { show('ko', 'Chaîne invalide', '<p>Choisissez d’abord un fichier ou collez le JSON d’un export.</p>', null); return; }
+    run(text);
+  });
+})();
+</script>
+</body>
+</html>

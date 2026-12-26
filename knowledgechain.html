@@ -16,7 +16,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b1020">
-<meta name="description" content="KnowledgeChain v2 : journal de connaissance local et hors ligne. JSON canonique avant hachage, chaîne SHA-256 réelle, vérification d’intégrité, export Markdown, aucune donnée envoyée sur le réseau.">
+<meta name="description" content="KnowledgeChain v3 : journal de connaissance local et hors ligne. JSON canonique avant hachage, chaîne SHA-256 réelle, rectification sans réécriture, recherche et filtres par tag et statut, vérification d’intégrité, vérificateur externe, export Markdown, aucune donnée envoyée sur le réseau.">
 <title>KnowledgeChain · Journal de connaissance local</title>
 <style>
 *, *::before, *::after { box-sizing: border-box; }
@@ -171,6 +171,8 @@ a { color: #c7d2fe; }
 }
 .stat-number { font-size: 1.62rem; font-weight: 800; line-height: 1.1; color: #dbe2ff; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .stat-label { font-size: 0.75rem; color: var(--text-dim); margin-top: 3px; line-height: 1.3; }
+.stat-scope { font-size: 0.66rem; color: var(--text-mute); margin-top: 2px; line-height: 1.25; }
+.stat-scope:empty { display: none; }
 .stats.compact { margin: 12px 0 0; }
 .stats.compact .stat-card { padding: 10px; }
 .stats.compact .stat-number { font-size: 1.35rem; }
@@ -232,9 +234,9 @@ a { color: #c7d2fe; }
   border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px 11px; margin-right: 10px; cursor: pointer;
 }
 @media (min-width: 620px) {
-  .controls { flex-direction: row; align-items: stretch; }
-  .controls .search-input { flex: 1 1 auto; min-width: 0; }
-  .controls .select-wrap { flex: 0 0 230px; }
+  .controls { flex-direction: row; flex-wrap: wrap; align-items: stretch; }
+  .controls .search-input { flex: 1 1 100%; min-width: 0; }
+  .controls .select-wrap { flex: 1 1 150px; min-width: 0; }
 }
 
 .form-field { margin-bottom: 14px; }
@@ -296,6 +298,7 @@ a { color: #c7d2fe; }
 .entry-card.status-verified::before { background: #34d399; opacity: 1; }
 .entry-card.status-pending::before { background: #fbbf24; opacity: 1; }
 .entry-card.status-revision::before { background: #fb7185; opacity: 1; }
+.entry-card.status-rectified::before { background: #a78bfa; opacity: 1; }
 .entry-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
 .badge {
   display: inline-flex; align-items: center; gap: 5px;
@@ -307,6 +310,8 @@ a { color: #c7d2fe; }
 .badge-verified { background: rgba(16, 185, 129, 0.13); color: #a7f3d0; border-color: rgba(52, 211, 153, 0.36); }
 .badge-pending { background: rgba(245, 158, 11, 0.12); color: #fde68a; border-color: rgba(251, 191, 36, 0.36); }
 .badge-revision { background: rgba(244, 63, 94, 0.12); color: #fecdd3; border-color: rgba(251, 113, 133, 0.38); }
+.badge-rectified { background: rgba(167, 139, 250, 0.16); color: #ddd6fe; border-color: rgba(167, 139, 250, 0.45); }
+.badge-rectifies { background: rgba(167, 139, 250, 0.10); color: #ddd6fe; border-color: rgba(167, 139, 250, 0.32); }
 .entry-title { font-size: 1.04rem; font-weight: 750; line-height: 1.32; margin: 0 0 4px; color: #f3f6ff; overflow-wrap: anywhere; }
 .entry-meta { font-size: 0.73rem; color: var(--text-mute); margin: 0 0 8px; }
 .entry-content {
@@ -321,6 +326,9 @@ a { color: #c7d2fe; }
   padding: 7px 9px; margin: 0 0 9px; overflow-wrap: anywhere; white-space: pre-wrap;
 }
 .replaced-note { font-size: 0.78rem; color: #fecdd3; margin: 0 0 9px; overflow-wrap: anywhere; }
+.rectify-note { font-size: 0.78rem; color: #ddd6fe; margin: 0 0 9px; overflow-wrap: anywhere; }
+button.tag-btn { -webkit-appearance: none; appearance: none; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button.tag-btn:active { background: rgba(99, 102, 241, 0.28); }
 .vote-box { margin-top: auto; padding-top: 6px; }
 .vote-line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 0.75rem; color: var(--text-dim); margin-bottom: 5px; }
 .vote-line strong { color: #eef2ff; font-variant-numeric: tabular-nums; }
@@ -328,6 +336,7 @@ a { color: #c7d2fe; }
 .progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6366f1, #8b5cf6); transition: width 0.3s ease; }
 .status-verified .progress-fill { background: linear-gradient(90deg, #10b981, #34d399); }
 .status-revision .progress-fill { background: linear-gradient(90deg, #e11d48, #fb7185); }
+.status-rectified .progress-fill { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
 .entry-hash {
   margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(148, 163, 184, 0.13);
   font-family: var(--mono); font-size: 0.7rem; line-height: 1.5; color: var(--text-mute); overflow-wrap: anywhere;
@@ -511,10 +520,10 @@ a { color: #c7d2fe; }
   <div id="banners" aria-live="polite"></div>
   <section id="view-feed" class="view active" aria-labelledby="feed-title">
     <div class="stats" aria-label="Compteurs réels de la chaîne">
-      <div class="stat-card"><div class="stat-number" id="statEntries">0</div><div class="stat-label">Savoirs archivés</div></div>
-      <div class="stat-card"><div class="stat-number" id="statVerified">0</div><div class="stat-label">Vérifiés (3 validations)</div></div>
-      <div class="stat-card"><div class="stat-number" id="statVotes">0</div><div class="stat-label">Votes enregistrés</div></div>
-      <div class="stat-card"><div class="stat-number" id="statBlocks">0</div><div class="stat-label">Blocs chaînés</div></div>
+      <div class="stat-card"><div class="stat-number" id="statEntries">0</div><div class="stat-label" id="statEntriesLabel">Savoirs archivés</div><div class="stat-scope" id="statEntriesScope"></div></div>
+      <div class="stat-card"><div class="stat-number" id="statVerified">0</div><div class="stat-label" id="statVerifiedLabel">Vérifiés (3 validations)</div><div class="stat-scope" id="statVerifiedScope"></div></div>
+      <div class="stat-card"><div class="stat-number" id="statVotes">0</div><div class="stat-label" id="statVotesLabel">Votes enregistrés</div><div class="stat-scope" id="statVotesScope"></div></div>
+      <div class="stat-card"><div class="stat-number" id="statBlocks">0</div><div class="stat-label" id="statBlocksLabel">Blocs chaînés</div><div class="stat-scope" id="statBlocksScope"></div></div>
     </div>
     <div class="section-head">
       <div>
@@ -538,6 +547,22 @@ a { color: #c7d2fe; }
           <option value="artisanat">Artisanat</option>
           <option value="science">Science</option>
           <option value="autre">Autre</option>
+        </select>
+      </div>
+      <div class="select-wrap">
+        <label class="visually-hidden" for="filterTag">Filtrer par tag</label>
+        <select id="filterTag" class="select">
+          <option value="">Tous les tags</option>
+        </select>
+      </div>
+      <div class="select-wrap">
+        <label class="visually-hidden" for="filterStatus">Filtrer par statut</label>
+        <select id="filterStatus" class="select">
+          <option value="">Tous les statuts</option>
+          <option value="verified">Vérifié</option>
+          <option value="pending">En attente</option>
+          <option value="revision">En révision</option>
+          <option value="rectified">Rectifié</option>
         </select>
       </div>
     </div>
@@ -594,6 +619,7 @@ a { color: #c7d2fe; }
         <li>Chaque nouveau bloc est haché en <strong>JSON canonique</strong> (clés triées récursivement, compact) avec <code>hashVersion: 2</code> : le même contenu donne toujours le même hash.</li>
         <li><strong>3 validations</strong> « Valider » → statut <strong>Vérifié</strong>. Ce sont vos clics : il n’y a aucun autre validateur.</li>
         <li><strong>1 rejet</strong> → statut <strong>En révision</strong> ; les votes se ferment jusqu’à ce que vous resoumettiez une version révisée (nouveau bloc).</li>
+        <li><strong>Rectifier</strong> ne modifie jamais un bloc : une nouvelle contribution référence l’ancienne (« Rectifie #N »), qui passe au statut <strong>Rectifiée</strong>, reste dans la chaîne et reste vérifiable. Aucune retouche sur place, aucun tag ajouté après coup : on rectifie.</li>
         <li>Ni réseau, ni synchronisation, ni consensus entre plusieurs personnes.</li>
       </ul>
     </div>
@@ -602,7 +628,7 @@ a { color: #c7d2fe; }
     <div class="section-head">
       <div>
         <h2 id="integrity-title">Intégrité de la chaîne</h2>
-        <p class="head-sub">Recalcul complet des SHA-256 (JSON canonique v2) et des liens entre blocs.</p>
+        <p class="head-sub">Recalcul complet des SHA-256 (JSON canonique v2, règle héritée v1) et des liens entre blocs. Une rectification crée un bloc, jamais de réécriture.</p>
       </div>
     </div>
     <div class="card">
@@ -632,7 +658,7 @@ a { color: #c7d2fe; }
     <div class="card">
       <h3>Sauvegarde JSON</h3>
       <p class="card-sub">Tout est local. Exportez régulièrement pour ne pas dépendre du stockage de Chrome.</p>
-      <p class="card-text">Le fichier exporté contient le profil local, tous les blocs (contributions et votes) et leurs hashes. Un export v1 reste importable : ses blocs gardent leur ancienne empreinte et sont signalés « hérité v1 ».</p>
+      <p class="card-text">Le fichier exporté contient le profil local, tous les blocs (contributions et votes) et leurs hashes, au format version 3. Un export v1 ou v2 reste importable : les blocs gardent leur empreinte d’origine (v1 héritée ou JSON canonique v2) et sont vérifiés tels quels.</p>
       <button type="button" class="btn btn-block" id="exportBtn">Exporter toutes les données (.json)</button>
       <div class="divider"></div>
       <p class="card-text">Importer remplace toutes les données locales par le fichier choisi, <strong>après vérification complète</strong> de la chaîne.</p>
@@ -649,10 +675,16 @@ a { color: #c7d2fe; }
       </div>
     </div>
     <div class="card">
+      <h3>Vérificateur externe (hors application)</h3>
+      <p class="card-sub">Le fichier <code>verifier.html</code>, fourni à côté de celui-ci, relit un export JSON <strong>sans l’application</strong> : JSON canonique, SHA-256 recalculé en JavaScript pur (aucune dépendance à Web Crypto), règle héritée v1, chaînage <code>prevHash</code>. Il fonctionne hors ligne, ouvert comme fichier local, et n’envoie rien sur le réseau.</p>
+      <p class="card-text">Il affiche « Chaîne valide » ou la première entrée corrompue (bloc, type, raison). Il ne rejoue pas les règles de statut : pour cela, utilisez « Vérifier un fichier JSON » ci-dessus ou l’import.</p>
+    </div>
+    <div class="card">
       <h3>Ce qui est garanti — et ce qui ne l’est pas</h3>
       <ul class="rule-list">
         <li><strong>Canonique :</strong> chaque nouveau bloc est haché sur un <strong>JSON canonique</strong> (clés triées récursivement, format compact, sans espace) qui inclut <code>hashVersion: 2</code>. Le même contenu produit toujours le même hash.</li>
         <li><strong>Hérité v1 :</strong> les blocs créés avant la v2 gardent leur ancienne règle de hachage (ordre de champs fixe) et restent vérifiables ; l’écran le signale bloc par bloc.</li>
+        <li><strong>Rectification :</strong> un texte validé ne se réécrit pas. « Rectifier » ajoute un bloc qui référence l’ancien (<code>rectifies</code>) ; l’ancien passe « Rectifiée », ses votes sont fermés, il reste dans la chaîne et son hash est inchangé. Seules les contributions vérifiées ou en attente peuvent être rectifiées ; une contribution rectifiée ne peut plus l’être une seconde fois (on rectifie la plus récente).</li>
         <li><strong>Garanti :</strong> chaque bloc contient le hash SHA-256 du bloc précédent ; toute modification d’un bloc déjà enregistré sans recalcul des suivants est détectée et signalée.</li>
         <li><strong>Garanti :</strong> les compteurs et statuts sont calculés à partir des blocs présents, jamais inventés.</li>
         <li><strong>Non garanti :</strong> aucune signature ni identité vérifiée. Le profil local est un identifiant aléatoire.</li>
@@ -689,7 +721,7 @@ a { color: #c7d2fe; }
   </section>
 </main>
 <footer class="app-footer">
-  KnowledgeChain · version locale 2.0 · JSON canonique, vérification d’intégrité, export Markdown · aucune donnée ne quitte ce navigateur.<br>
+  KnowledgeChain · version locale 3.0 · JSON canonique, rectification, recherche et filtres, vérification d’intégrité, vérificateur externe, export Markdown · aucune donnée ne quitte ce navigateur.<br>
   Fichier HTML autonome : pas de service worker, pas de compte, pas de réseau.
 </footer>
 <div id="modal" class="modal" hidden>
@@ -709,10 +741,11 @@ const KC = (function () {
   'use strict';
 
   const FORMAT = 'knowledgechain';
-  const VERSION = 2;                // format produit par la v2 (la version 1 reste lue et vérifiée)
+  const VERSION = 3;                // format produit par la v3 (les versions 1 et 2 restent lues et vérifiées)
   const LEGACY_VERSION = 1;
+  const PREVIOUS_VERSION = 2;
   const HASH_VERSION_LEGACY = 1;     // empreinte v1 : ordre de champs fixe, sans hashVersion
-  const HASH_VERSION_CANONICAL = 2;  // empreinte v2 : JSON canonique (clés triées, compact) + hashVersion: 2
+  const HASH_VERSION_CANONICAL = 2;  // empreinte canonique (v2, conservée en v3) : JSON canonique + hashVersion: 2 ; la v3 ajoute le champ optionnel rectifies, couvert par ce même JSON canonique
   const ZERO_HASH = '0'.repeat(64);
   const REQUIRED_APPROVALS = 3;
   const FIELDS = Object.freeze({
@@ -747,6 +780,14 @@ const KC = (function () {
 
   function fail(message, info) {
     throw new ChainError(message, info);
+  }
+
+  function statusFr(status) {
+    if (status === 'verified') return 'vérifiée';
+    if (status === 'pending') return 'en attente';
+    if (status === 'revision') return 'en révision';
+    if (status === 'rectified') return 'rectifiée';
+    return String(status);
   }
 
   function isObj(v) {
@@ -875,6 +916,8 @@ const KC = (function () {
     }
     if (typeof b.expert !== 'boolean') fail(where + ' : déclaration d’expertise invalide.', base);
     if (!(b.revisionOf === null || (Number.isInteger(b.revisionOf) && b.revisionOf >= 1))) fail(where + ' : référence de révision invalide.', base);
+    if (b.rectifies !== undefined && b.rectifies !== null && (!Number.isInteger(b.rectifies) || b.rectifies < 1)) fail(where + ' : référence de rectification invalide.', base);
+    if (b.revisionOf !== null && b.rectifies !== undefined && b.rectifies !== null) fail(where + ' : une contribution ne peut pas être à la fois une révision et une rectification.', base);
     if (typeof b.hash !== 'string' || !HEX64.test(b.hash)) fail(where + ' : hash absent ou invalide.', base);
   }
 
@@ -910,6 +953,15 @@ const KC = (function () {
         author: raw.author, title: raw.title, field: raw.field, content: raw.content,
         tags: raw.tags.slice(), expert: raw.expert, revisionOf: raw.revisionOf
       };
+      if (hv !== HASH_VERSION_CANONICAL) {
+        /* Le champ rectifies n'existait pas en v1 : il n'est couvert par l'ancienne empreinte que dans une chaîne v2/v3.
+           On refuse donc tout rectifies sur un bloc hérité, pour qu'aucune donnée hors empreinte ne soit acceptée. */
+        if (raw.rectifies !== undefined && raw.rectifies !== null) {
+          fail('Bloc à l’index ' + (index + 1) + ' : le champ rectifies est réservé aux blocs en JSON canonique (hashVersion 2) ; un bloc hérité v1 ne peut pas le porter.', { index: index, seq: Number.isInteger(raw.seq) ? raw.seq : null, type: 'entry', code: 'rectify' });
+        }
+      } else if (raw.rectifies !== undefined) {
+        clean.rectifies = raw.rectifies;
+      }
       if (hv === HASH_VERSION_CANONICAL) clean.hashVersion = HASH_VERSION_CANONICAL;
       clean.hash = raw.hash;
       return clean;
@@ -932,7 +984,7 @@ const KC = (function () {
     try {
       if (!isObj(raw)) fail('Racine JSON invalide.');
       if (raw.format !== FORMAT) fail('Format inattendu (attendu : "' + FORMAT + '").');
-      if (raw.version !== VERSION && raw.version !== LEGACY_VERSION) fail('Version non prise en charge (' + String(raw.version) + ' ; attendu : ' + VERSION + ' ou ' + LEGACY_VERSION + ').');
+      if (raw.version !== VERSION && raw.version !== PREVIOUS_VERSION && raw.version !== LEGACY_VERSION) fail('Version non prise en charge (' + String(raw.version) + ' ; attendu : 1, 2 ou 3).');
       const profile = normalizeProfile(raw.profile);
       if (!Array.isArray(raw.blocks)) fail('Liste des blocs manquante.');
       const blocks = [];
@@ -969,6 +1021,8 @@ const KC = (function () {
       if (!b || typeof b !== 'object') fail('Bloc à l’index ' + (i + 1) + ' invalide.', info);
       if (b.type === 'entry') {
         if (entriesById.has(b.seq)) fail('bloc #' + b.seq + ' : numéro déjà utilisé.', info);
+        const rectifies = (b.rectifies === undefined || b.rectifies === null) ? null : b.rectifies;
+        if (b.revisionOf !== null && rectifies !== null) fail('bloc #' + b.seq + ' : une contribution ne peut pas être à la fois une révision et une rectification.', Object.assign({}, info, { code: 'rectify' }));
         if (b.revisionOf !== null) {
           const target = entriesById.get(b.revisionOf);
           if (!target) fail('bloc #' + b.seq + ' : révision d’une contribution inexistante (#' + b.revisionOf + ').', Object.assign({}, info, { code: 'revision' }));
@@ -976,11 +1030,22 @@ const KC = (function () {
           if (target.replacedBy !== null) fail('bloc #' + b.seq + ' : la contribution #' + b.revisionOf + ' a déjà été révisée par la contribution #' + target.replacedBy + '.', Object.assign({}, info, { code: 'revision' }));
           target.replacedBy = b.seq;
         }
+        if (rectifies !== null) {
+          /* Rectification (v3) : jamais de réécriture. Le nouveau bloc référence l'ancien, qui reste dans la chaîne
+             et passe au statut « rectifiée » (votes fermés, plus de révision ni de nouvelle rectification). */
+          const target = entriesById.get(rectifies);
+          if (!target) fail('bloc #' + b.seq + ' : rectification d’une contribution inexistante (#' + rectifies + ').', Object.assign({}, info, { code: 'rectify' }));
+          if (target.rectifiedBy !== null) fail('bloc #' + b.seq + ' : la contribution #' + rectifies + ' a déjà été rectifiée par la contribution #' + target.rectifiedBy + '.', Object.assign({}, info, { code: 'rectify' }));
+          if (target.status !== 'pending' && target.status !== 'verified') fail('bloc #' + b.seq + ' : la contribution #' + rectifies + ' ne peut pas être rectifiée (statut : ' + statusFr(target.status) + '). Seules les contributions vérifiées ou en attente peuvent être rectifiées.', Object.assign({}, info, { code: 'rectify' }));
+          target.status = 'rectified';
+          target.rectifiedBy = b.seq;
+        }
         const entry = {
           id: b.seq, type: 'entry', seq: b.seq, prevHash: b.prevHash, hash: b.hash,
           hashVersion: b.hashVersion === HASH_VERSION_CANONICAL ? HASH_VERSION_CANONICAL : HASH_VERSION_LEGACY,
           timestamp: b.timestamp, author: b.author, title: b.title, field: b.field,
           content: b.content, tags: b.tags.slice(), expert: b.expert, revisionOf: b.revisionOf,
+          rectifies: rectifies, rectifiedBy: null,
           status: 'pending', approvals: 0, rejections: 0, votes: [], replacedBy: null
         };
         entriesById.set(b.seq, entry);
@@ -989,7 +1054,7 @@ const KC = (function () {
         const target = entriesById.get(b.target);
         if (!target) fail('bloc #' + b.seq + ' : vote sur une contribution inexistante (#' + b.target + ').', Object.assign({}, info, { code: 'target' }));
         if (target.status !== 'pending') {
-          const label = target.status === 'verified' ? 'vérifiée' : 'en révision';
+          const label = target.status === 'verified' ? 'vérifiée' : (target.status === 'rectified' ? 'rectifiée' : 'en révision');
           fail('bloc #' + b.seq + ' : vote impossible, la contribution #' + target.id + ' est déjà ' + label + '.', Object.assign({}, info, { code: 'closed' }));
         }
         const record = { seq: b.seq, target: b.target, vote: b.vote, note: b.note, timestamp: b.timestamp, validator: b.validator };
@@ -1105,7 +1170,13 @@ const KC = (function () {
       if (!Number.isInteger(input.revisionOf) || input.revisionOf < 1) throw new Error('Référence de révision invalide.');
       revisionOf = input.revisionOf;
     }
-    return { title: title, field: field, content: content, tags: tags, expert: expert, revisionOf: revisionOf };
+    let rectifies = null;
+    if (input.rectifies !== undefined && input.rectifies !== null) {
+      if (!Number.isInteger(input.rectifies) || input.rectifies < 1) throw new Error('Référence de rectification invalide.');
+      rectifies = input.rectifies;
+    }
+    if (revisionOf !== null && rectifies !== null) throw new Error('Une contribution ne peut pas être à la fois une révision et une rectification.');
+    return { title: title, field: field, content: content, tags: tags, expert: expert, revisionOf: revisionOf, rectifies: rectifies };
   }
 
   async function appendEntry(data, input, now) {
@@ -1120,12 +1191,19 @@ const KC = (function () {
       if (target.status !== 'revision') throw new Error('La contribution #' + clean.revisionOf + ' n’est pas en révision.');
       if (target.replacedBy !== null) throw new Error('La contribution #' + clean.revisionOf + ' a déjà été révisée par la contribution #' + target.replacedBy + '.');
     }
+    if (clean.rectifies !== null) {
+      const derived = deriveState(blocks);
+      const target = derived.entriesById.get(clean.rectifies);
+      if (!target) throw new Error('La contribution #' + clean.rectifies + ' n’existe pas.');
+      if (target.rectifiedBy !== null) throw new Error('La contribution #' + clean.rectifies + ' a déjà été rectifiée par la contribution #' + target.rectifiedBy + '.');
+      if (target.status !== 'verified' && target.status !== 'pending') throw new Error('La contribution #' + clean.rectifies + ' ne peut pas être rectifiée (statut : ' + statusFr(target.status) + '). Seules les contributions vérifiées ou en attente peuvent être rectifiées.');
+    }
     const last = blocks.length ? blocks[blocks.length - 1] : null;
     const block = {
       type: 'entry', hashVersion: HASH_VERSION_CANONICAL, seq: blocks.length + 1, prevHash: last ? last.hash : ZERO_HASH,
       timestamp: toIso(now), author: shaped.data.profile.id,
       title: clean.title, field: clean.field, content: clean.content,
-      tags: clean.tags, expert: clean.expert, revisionOf: clean.revisionOf
+      tags: clean.tags, expert: clean.expert, revisionOf: clean.revisionOf, rectifies: clean.rectifies
     };
     const hash = await hashBlock(block);
     const fullBlock = Object.assign({}, block, { hash: hash });
@@ -1152,6 +1230,7 @@ const KC = (function () {
     if (!target) throw new Error('La contribution #' + targetId + ' n’existe pas.');
     if (target.status !== 'pending') {
       if (target.status === 'verified') throw new Error('La contribution #' + targetId + ' est déjà vérifiée : aucun vote supplémentaire n’est possible.');
+      if (target.status === 'rectified') throw new Error('La contribution #' + targetId + ' est rectifiée : les votes sont fermés, validez la contribution qui la rectifie.');
       throw new Error('La contribution #' + targetId + ' est en révision : les votes sont fermés jusqu’à resoumission.');
     }
     const last = blocks.length ? blocks[blocks.length - 1] : null;
@@ -1208,10 +1287,11 @@ const KC = (function () {
     const pending = verified.entries.filter(function (e) { return e.status === 'pending'; }).length;
     const verifiedCount = verified.entries.filter(function (e) { return e.status === 'verified'; }).length;
     const revision = verified.entries.filter(function (e) { return e.status === 'revision'; }).length;
+    const rectified = verified.entries.filter(function (e) { return e.status === 'rectified'; }).length;
     return {
       ok: true, data: data, exportedAt: exportedAt, sourceVersion: shaped.sourceVersion,
       summary: {
-        blocks: data.blocks.length, entries: verified.entries.length, verified: verifiedCount, pending: pending, revision: revision,
+        blocks: data.blocks.length, entries: verified.entries.length, verified: verifiedCount, pending: pending, revision: revision, rectified: rectified,
         v2Blocks: verified.v2Blocks || 0, legacyBlocks: verified.legacyBlocks || 0
       }
     };
@@ -1237,6 +1317,7 @@ const KC = (function () {
   function statusLabel(e) {
     if (e.status === 'verified') return 'Vérifié';
     if (e.status === 'revision') return 'En révision';
+    if (e.status === 'rectified') return 'Rectifiée';
     return 'En attente (' + e.approvals + '/' + REQUIRED_APPROVALS + ' validations)';
   }
 
@@ -1244,12 +1325,13 @@ const KC = (function () {
     const lines = [];
     lines.push('## #' + e.id + ' · ' + oneLine(e.title));
     lines.push('');
-    lines.push('- **Statut :** ' + statusLabel(e) + (e.replacedBy ? ' · remplacée par #' + e.replacedBy : ''));
+    lines.push('- **Statut :** ' + statusLabel(e) + (e.replacedBy ? ' · remplacée par #' + e.replacedBy : '') + (e.rectifiedBy ? ' · rectifiée par #' + e.rectifiedBy : ''));
     lines.push('- **Date :** ' + formatFrDate(e.timestamp) + ' (`' + e.timestamp + '`)');
     lines.push('- **Domaine :** ' + (FIELDS[e.field] || e.field));
     lines.push('- **Tags :** ' + (e.tags.length ? e.tags.map(oneLine).join(', ') : '—'));
     lines.push('- **Déclaration de connaissances :** ' + (e.expert ? 'oui' : 'non'));
     if (e.revisionOf !== null && e.revisionOf !== undefined) lines.push('- **Révision de :** #' + e.revisionOf);
+    if (e.rectifies !== null && e.rectifies !== undefined) lines.push('- **Rectifie :** #' + e.rectifies);
     let reject = null;
     for (let i = e.votes.length - 1; i >= 0; i--) if (e.votes[i].vote === 'reject') { reject = e.votes[i]; break; }
     if (reject && e.status !== 'verified') lines.push('- **Motif du rejet :** ' + (reject.note ? oneLine(reject.note) : 'aucun motif indiqué'));
@@ -1280,13 +1362,14 @@ const KC = (function () {
     const verifiedCount = entries.filter(function (e) { return e.status === 'verified'; }).length;
     const pendingCount = entries.filter(function (e) { return e.status === 'pending'; }).length;
     const revisionCount = entries.filter(function (e) { return e.status === 'revision'; }).length;
+    const rectifiedCount = entries.filter(function (e) { return e.status === 'rectified'; }).length;
     const lastBlock = shaped.data.blocks.length ? shaped.data.blocks[shaped.data.blocks.length - 1] : null;
     const lines = [];
     lines.push(single ? '# KnowledgeChain — Contribution #' + single.id : '# KnowledgeChain — Carnet de connaissances');
     lines.push('');
     lines.push('- **Export :** ' + formatFrDate(nowIso));
     lines.push('- **Profil local :** `' + shaped.data.profile.id + '`');
-    lines.push('- **Contenu :** ' + plural(entries.length, 'contribution', 'contributions') + ' — ' + verifiedCount + ' vérifiée' + (verifiedCount === 1 ? '' : 's') + ', ' + pendingCount + ' en attente, ' + revisionCount + ' en révision' + (single ? '' : ' · ' + plural(shaped.data.blocks.length, 'bloc chaîné', 'blocs chaînés')));
+    lines.push('- **Contenu :** ' + plural(entries.length, 'contribution', 'contributions') + ' — ' + verifiedCount + ' vérifiée' + (verifiedCount === 1 ? '' : 's') + ', ' + pendingCount + ' en attente, ' + revisionCount + ' en révision, ' + rectifiedCount + ' rectifiée' + (rectifiedCount === 1 ? '' : 's') + (single ? '' : ' · ' + plural(shaped.data.blocks.length, 'bloc chaîné', 'blocs chaînés')));
     lines.push('- **Dernier hash de la chaîne :** ' + (lastBlock ? '`' + lastBlock.hash + '`' : '— (chaîne vide)'));
     lines.push('');
     if (entries.length === 0) {
@@ -1302,8 +1385,47 @@ const KC = (function () {
     return lines.join('\n');
   }
 
+  /* Recherche et filtres (v3) — insensibles à la casse et aux accents (NFD, marques retirées).
+     La recherche porte sur le titre, le contenu et les tags ; plusieurs mots = tous doivent être présents. */
+  function foldText(s) {
+    return String(s === null || s === undefined ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function entryHaystack(e) {
+    return foldText(e.title) + '\n' + foldText(e.content) + '\n' + e.tags.map(foldText).join('\n');
+  }
+
+  function filterEntries(entries, filter) {
+    filter = filter || {};
+    const terms = foldText(filter.query || '').trim().split(/\s+/).filter(function (t) { return t.length > 0; });
+    const field = filter.field || '';
+    const tag = foldText(filter.tag || '').trim();
+    const status = filter.status || '';
+    return entries.filter(function (e) {
+      if (field && e.field !== field) return false;
+      if (status && e.status !== status) return false;
+      if (tag && !e.tags.some(function (t) { return foldText(t) === tag; })) return false;
+      if (terms.length) {
+        const hay = entryHaystack(e);
+        for (let i = 0; i < terms.length; i++) if (hay.indexOf(terms[i]) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function collectTags(entries) {
+    const seen = new Map();
+    entries.forEach(function (e) {
+      e.tags.forEach(function (t) {
+        const key = foldText(t);
+        if (!seen.has(key)) seen.set(key, t);
+      });
+    });
+    return Array.from(seen.values()).sort(function (a, b) { return foldText(a).localeCompare(foldText(b), 'fr'); });
+  }
+
   const api = Object.freeze({
-    FORMAT: FORMAT, VERSION: VERSION, LEGACY_VERSION: LEGACY_VERSION, ZERO_HASH: ZERO_HASH, REQUIRED_APPROVALS: REQUIRED_APPROVALS,
+    FORMAT: FORMAT, VERSION: VERSION, LEGACY_VERSION: LEGACY_VERSION, PREVIOUS_VERSION: PREVIOUS_VERSION, ZERO_HASH: ZERO_HASH, REQUIRED_APPROVALS: REQUIRED_APPROVALS,
     HASH_VERSION_LEGACY: HASH_VERSION_LEGACY, HASH_VERSION_CANONICAL: HASH_VERSION_CANONICAL,
     FIELDS: FIELDS, FIELD_KEYS: FIELD_KEYS,
     MAX_TITLE: MAX_TITLE, MAX_CONTENT: MAX_CONTENT, MAX_TAGS: MAX_TAGS, MAX_TAG_LEN: MAX_TAG_LEN, MAX_NOTE: MAX_NOTE,
@@ -1313,7 +1435,8 @@ const KC = (function () {
     checkDataShape: checkDataShape, deriveState: deriveState, verifyChain: verifyChain,
     prepareEntryInput: prepareEntryInput, appendEntry: appendEntry, appendVote: appendVote,
     serializeExport: serializeExport, importFromJSON: importFromJSON, isIso: isIso,
-    exportMarkdown: exportMarkdown, formatFrDate: formatFrDate
+    exportMarkdown: exportMarkdown, formatFrDate: formatFrDate,
+    foldText: foldText, filterEntries: filterEntries, collectTags: collectTags
   });
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -1331,6 +1454,7 @@ const KC = (function () {
   const STORAGE_KEY = 'knowledgechain.v1';
   const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   const FIELD_LABELS = KC ? KC.FIELDS : {};
+  const STATUS_LABELS = { verified: 'Vérifié', pending: 'En attente', revision: 'En révision', rectified: 'Rectifié' };
   let dateFormatter = null;
   try {
     dateFormatter = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -1342,6 +1466,8 @@ const KC = (function () {
     view: 'feed',
     search: '',
     filterField: '',
+    filterTag: '',
+    filterStatus: '',
     revisionTarget: null,
     lastVerification: { status: 'checking' },
     storageError: null,
@@ -1410,6 +1536,8 @@ const KC = (function () {
       app.loadWarning = 'Les données locales enregistrées sont incompatibles : ' + shaped.error + ' Une base vide a été ouverte.';
       return KC.createEmptyData();
     }
+    /* Le format local suit la version de l'application ; les blocs (et leurs hashes) ne sont pas modifiés. */
+    if (shaped.data.version !== KC.VERSION) shaped.data.version = KC.VERSION;
     return shaped.data;
   }
 
@@ -1468,14 +1596,37 @@ const KC = (function () {
     }).join('');
   }
 
+  function setText(id, value) {
+    const el = $(id);
+    if (el) el.textContent = value;
+  }
+
   function renderStats() {
     if (!app.data) return;
     const d = getDerived().value;
     const verified = d.entries.filter(function (e) { return e.status === 'verified'; }).length;
-    $('statEntries').textContent = String(d.entries.length);
-    $('statVerified').textContent = String(verified);
-    $('statVotes').textContent = String(d.votes.length);
-    $('statBlocks').textContent = String(app.data.blocks.length);
+    setText('statEntries', String(d.entries.length));
+    setText('statVerified', String(verified));
+    setText('statVotes', String(d.votes.length));
+    setText('statBlocks', String(app.data.blocks.length));
+  }
+
+  /* Compteurs de la vue Explorer : ils affichent le résultat réellement listé (filtré ou non).
+     Le nombre total de contributions reste visible sous chaque compteur filtré. */
+  function renderStatsScope(shown, total, active) {
+    setText('statEntries', String(active ? shown.length : total.entries));
+    setText('statVerified', String(active ? shown.filter(function (e) { return e.status === 'verified'; }).length : total.verified));
+    setText('statVotes', String(total.votes));
+    setText('statBlocks', String(total.blocks));
+    const scope = active ? 'sur ' + plural(total.entries, 'contribution archivée', 'contributions archivées') : '';
+    setText('statEntriesScope', scope);
+    setText('statVerifiedScope', scope);
+    setText('statVotesScope', '');
+    setText('statBlocksScope', '');
+    setText('statEntriesLabel', active ? 'Savoirs trouvés' : 'Savoirs archivés');
+    setText('statVerifiedLabel', active ? 'Vérifiés dans les résultats' : 'Vérifiés (3 validations)');
+    setText('statVotesLabel', 'Votes enregistrés');
+    setText('statBlocksLabel', 'Blocs chaînés');
   }
 
   function renderFeedSummary() {
@@ -1487,10 +1638,12 @@ const KC = (function () {
       const verified = entries.filter(function (e) { return e.status === 'verified'; }).length;
       const pending = entries.filter(function (e) { return e.status === 'pending'; }).length;
       const revision = entries.filter(function (e) { return e.status === 'revision'; }).length;
+      const rectified = entries.filter(function (e) { return e.status === 'rectified'; }).length;
       const parts = [];
       if (verified) parts.push(verified + (verified === 1 ? ' vérifiée' : ' vérifiées'));
       if (pending) parts.push(pending + ' en attente');
       if (revision) parts.push(revision + ' en révision');
+      if (rectified) parts.push(rectified + (rectified === 1 ? ' rectifiée' : ' rectifiées'));
       text = plural(entries.length, 'contribution') + ' : ' + parts.join(', ');
     }
     $('feedSub').textContent = text;
@@ -1527,15 +1680,24 @@ const KC = (function () {
 
   function statusBadgeHtml(e) {
     if (e.status === 'verified') return '<span class="badge badge-verified">Vérifié</span>';
+    if (e.status === 'rectified') return '<span class="badge badge-rectified">Rectifiée' + (e.rectifiedBy ? ' · #' + e.rectifiedBy : '') + '</span>';
     if (e.status === 'revision') return '<span class="badge badge-revision">' + (e.replacedBy ? 'En révision · remplacée' : 'En révision') + '</span>';
     return '<span class="badge badge-pending">En attente · ' + e.approvals + '/' + KC.REQUIRED_APPROVALS + '</span>';
+  }
+
+  function canRevise(e) {
+    return e.status === 'revision' && !e.replacedBy;
+  }
+
+  function canRectify(e) {
+    return !e.rectifiedBy && (e.status === 'pending' || e.status === 'verified');
   }
 
   function entryCardHtml(e) {
     const pct = Math.max(0, Math.min(100, Math.round((e.approvals / KC.REQUIRED_APPROVALS) * 100)));
     const fieldLabel = FIELD_LABELS[e.field] || e.field;
     const tags = e.tags.length
-      ? '<ul class="tags" aria-label="Tags">' + e.tags.map(function (t) { return '<li class="tag">' + esc(t) + '</li>'; }).join('') + '</ul>'
+      ? '<ul class="tags" aria-label="Tags (toucher un tag pour filtrer)">' + e.tags.map(function (t) { return '<li><button type="button" class="tag tag-btn" data-action="filter-tag" data-tag="' + esc(t) + '" aria-label="Filtrer par le tag ' + esc(t) + '">' + esc(t) + '</button></li>'; }).join('') + '</ul>'
       : '';
     let notes = '';
     if (e.status === 'revision') {
@@ -1544,19 +1706,25 @@ const KC = (function () {
       notes += '<p class="reject-note"><strong>Motif du rejet :</strong> ' + reason + '</p>';
     }
     if (e.replacedBy) notes += '<p class="replaced-note">Remplacée par la contribution <strong>#' + e.replacedBy + '</strong>.</p>';
+    if (e.rectifies) notes += '<p class="rectify-note">Rectifie la contribution <strong>#' + e.rectifies + '</strong> : l’ancienne reste dans la chaîne, au statut « Rectifiée ».</p>';
+    if (e.rectifiedBy) notes += '<p class="rectify-note">Rectifiée par la contribution <strong>#' + e.rectifiedBy + '</strong> · votes fermés, hash inchangé.</p>';
 
     let actions = '';
     if (e.status === 'pending') {
       actions += '<button type="button" class="btn btn-small btn-approve" data-action="approve" data-id="' + e.id + '" aria-label="Valider la contribution ' + e.id + ' (validation locale ' + (e.approvals + 1) + ' sur ' + KC.REQUIRED_APPROVALS + ')">Valider</button>';
       actions += '<button type="button" class="btn btn-small btn-danger-outline" data-action="reject" data-id="' + e.id + '" aria-label="Rejeter la contribution ' + e.id + '">Rejeter</button>';
-    } else if (e.status === 'revision' && !e.replacedBy) {
+    } else if (canRevise(e)) {
       actions += '<button type="button" class="btn btn-small btn-outline" data-action="revise" data-id="' + e.id + '" aria-label="Réviser la contribution ' + e.id + '">Réviser</button>';
+    }
+    if (canRectify(e)) {
+      actions += '<button type="button" class="btn btn-small btn-outline" data-action="rectify" data-id="' + e.id + '" aria-label="Rectifier la contribution ' + e.id + ' par une nouvelle contribution">Rectifier</button>';
     }
     actions += '<button type="button" class="btn btn-small btn-ghost" data-action="detail" data-id="' + e.id + '" aria-label="Voir le détail de la contribution ' + e.id + '">Détails</button>';
 
     return '<article class="entry-card status-' + esc(e.status) + '" data-entry-id="' + e.id + '">' +
       '<div class="entry-top"><span class="badge badge-field">' + esc(fieldLabel) + '</span>' + statusBadgeHtml(e) +
-      (e.revisionOf ? '<span class="badge badge-revision">Révision de #' + e.revisionOf + '</span>' : '') + '</div>' +
+      (e.revisionOf ? '<span class="badge badge-revision">Révision de #' + e.revisionOf + '</span>' : '') +
+      (e.rectifies ? '<span class="badge badge-rectifies">Rectifie #' + e.rectifies + '</span>' : '') + '</div>' +
       '<h3 class="entry-title">' + esc(e.title) + '</h3>' +
       '<p class="entry-meta">Contribution #' + e.id + ' · ' + esc(fmtDate(e.timestamp)) + (e.expert ? ' · Déclaration de connaissances : oui' : '') + '</p>' +
       '<p class="entry-content">' + esc(e.content) + '</p>' + tags + notes +
@@ -1564,35 +1732,74 @@ const KC = (function () {
         '<div class="vote-line"><span>Validations locales</span><strong>' + e.approvals + '/' + KC.REQUIRED_APPROVALS + '</strong></div>' +
         '<div class="progress" role="img" aria-label="' + e.approvals + ' validation(s) sur ' + KC.REQUIRED_APPROVALS + '"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
       '</div>' +
-      '<div class="entry-hash" title="Hash SHA-256 complet : ' + esc(e.hash) + '">Bloc #' + e.id + (e.hashVersion === 1 ? ' · hérité v1' : '') + ' · SHA-256 <code>' + esc(shortHash(e.hash)) + '</code></div>' +
+      '<div class="entry-hash" title="Hash SHA-256 complet : ' + esc(e.hash) + '">Bloc #' + e.id + (e.hashVersion === 1 ? ' · hérité v1' : (e.rectifies ? ' · rectification' : '')) + ' · SHA-256 <code>' + esc(shortHash(e.hash)) + '</code></div>' +
       '<div class="entry-actions">' + actions + '</div>' +
       '</article>';
+  }
+
+  function currentFilter() {
+    return { query: app.search.trim(), tag: app.filterTag.trim(), status: app.filterStatus };
+  }
+
+  function filterIsActive(f) {
+    return Boolean(f.query || f.tag || f.status || app.filterField);
+  }
+
+  function filterParts(f) {
+    const parts = [];
+    if (f.query) parts.push('recherche « ' + f.query + ' »');
+    if (f.tag) parts.push('tag « ' + f.tag + ' »');
+    if (f.status) parts.push('statut ' + (STATUS_LABELS[f.status] || f.status));
+    if (app.filterField) parts.push('domaine ' + (FIELD_LABELS[app.filterField] || app.filterField));
+    return parts;
+  }
+
+  function renderTagOptions(entries, selected) {
+    const select = $('filterTag');
+    if (!select) return;
+    const tags = KC.collectTags(entries);
+    const sel = KC.foldText(selected);
+    if (selected && !tags.some(function (t) { return KC.foldText(t) === sel; })) tags.push(selected);
+    const opts = ['<option value="">Tous les tags</option>'];
+    tags.forEach(function (t) {
+      opts.push('<option value="' + esc(t) + '"' + (KC.foldText(t) === sel ? ' selected' : '') + '>' + esc(t) + '</option>');
+    });
+    select.innerHTML = opts.join('');
+    select.value = selected || '';
   }
 
   function renderFeed() {
     if (!app.data) return;
     const host = $('entriesList');
     if (!host) return;
-    const all = getDerived().value.entries;
+    const derived = getDerived();
+    const all = derived.value.entries;
+    const total = {
+      entries: all.length,
+      verified: all.filter(function (e) { return e.status === 'verified'; }).length,
+      votes: derived.value.votes.length,
+      blocks: app.data.blocks.length
+    };
+    renderTagOptions(all, app.filterTag);
     if (all.length === 0) {
+      renderStatsScope(all, total, false);
       host.innerHTML = '<div class="empty"><h3>Aucun savoir archivé</h3>' +
         '<p>La chaîne est vide. Rédigez une première contribution : elle deviendra le bloc #1, avec son empreinte SHA-256 réelle.</p>' +
         '<button type="button" class="btn" data-action="new-entry">Rédiger une contribution</button></div>';
       return;
     }
-    const q = norm(app.search.trim());
-    const field = app.filterField;
-    const filtered = all.filter(function (e) {
-      if (field && e.field !== field) return false;
-      if (!q) return true;
-      const hay = norm([e.title, e.content, e.tags.join(' '), FIELD_LABELS[e.field] || ''].join(' '));
-      return hay.indexOf(q) !== -1;
-    }).sort(function (a, b) { return b.id - a.id; });
+    const f = currentFilter();
+    const active = filterIsActive(f);
+    const filtered = KC.filterEntries(all, { query: f.query, field: app.filterField, tag: f.tag, status: f.status })
+      .sort(function (a, b) { return b.id - a.id; });
+
+    /* Les compteurs de l'écran reflètent toujours la liste réellement affichée. */
+    renderStatsScope(filtered, total, active);
 
     if (filtered.length === 0) {
-      host.innerHTML = '<div class="empty"><h3>Aucun résultat</h3>' +
-        '<p>Aucune contribution ne correspond à votre recherche ou au domaine choisi.</p>' +
-        '<button type="button" class="btn" data-action="clear-filters">Effacer la recherche et le filtre</button></div>';
+      host.innerHTML = '<div class="empty" role="status"><h3>Aucun résultat</h3>' +
+        '<p>Aucune contribution ne correspond à : ' + esc(filterParts(f).join(' · ')) + '.</p>' +
+        '<button type="button" class="btn" data-action="clear-filters">Effacer tous les filtres</button></div>';
       return;
     }
     host.innerHTML = filtered.map(entryCardHtml).join('');
@@ -1681,21 +1888,35 @@ const KC = (function () {
     }
   }
 
+  /* Source du formulaire en cours : révision (contribution en révision) ou rectification (contribution vérifiée ou en attente). */
+  function revisionSource() {
+    if (app.revisionTarget === null || !app.data) return null;
+    const entry = getDerived().value.entriesById.get(app.revisionTarget);
+    if (!entry) return null;
+    if (canRevise(entry)) return { entry: entry, mode: 'revision' };
+    if (canRectify(entry)) return { entry: entry, mode: 'rectify' };
+    return null;
+  }
+
   function renderRevisionBanner() {
     const el = $('revisionBanner');
     if (!el) return;
-    if (!app.revisionTarget || !app.data) { el.hidden = true; el.innerHTML = ''; return; }
-    const entry = getDerived().value.entriesById.get(app.revisionTarget);
-    if (!entry || entry.status !== 'revision' || entry.replacedBy) {
+    const source = revisionSource();
+    if (!source) {
       app.revisionTarget = null;
       el.hidden = true;
       el.innerHTML = '';
       return;
     }
+    const entry = source.entry;
     el.hidden = false;
-    el.innerHTML = '<span>Révision de la contribution <strong>#' + entry.id + '</strong> — ' + esc(entry.title) +
-      '. Le nouveau texte créera un nouveau bloc ; l’ancien restera dans la chaîne.</span>' +
-      '<button type="button" class="btn btn-small btn-ghost" data-action="cancel-revision">Annuler la révision</button>';
+    const intro = source.mode === 'revision'
+      ? 'Révision de la contribution <strong>#' + entry.id + '</strong> — ' + esc(entry.title) +
+        '. Le nouveau texte créera un nouveau bloc ; l’ancien restera dans la chaîne.'
+      : 'Rectification de la contribution <strong>#' + entry.id + '</strong> — ' + esc(entry.title) +
+        '. Le texte corrigé créera un nouveau bloc « Rectifie #' + entry.id + ' » ; l’ancien restera dans la chaîne au statut « Rectifiée », avec son hash inchangé.';
+    el.innerHTML = '<span>' + intro + '</span>' +
+      '<button type="button" class="btn btn-small btn-ghost" data-action="cancel-revision">Annuler</button>';
   }
 
   function renderAll() {
@@ -1943,15 +2164,19 @@ const KC = (function () {
             (v.note ? '<div class="vote-note">' + esc(v.note) + '</div>' : '') + '</li>';
         }).join('') + '</ul>'
       : '<p class="muted">Aucun vote pour l’instant.</p>';
-    const stateNote = entry.status === 'verified'
-      ? '<p class="hint">Statut verrouillé : ' + KC.REQUIRED_APPROVALS + ' validations atteintes, aucun autre vote n’est accepté.</p>'
-      : (entry.status === 'revision'
-        ? '<p class="hint">' + (entry.replacedBy ? 'Cette contribution a déjà été resoumise en contribution #' + entry.replacedBy + '.' : 'Votes fermés : cette contribution est en révision en attente de resoumission.') + '</p>'
-        : '');
+    let stateNote = '';
+    if (entry.status === 'verified') {
+      stateNote = '<p class="hint">Statut verrouillé : ' + KC.REQUIRED_APPROVALS + ' validations atteintes, aucun autre vote n’est accepté. Ce texte ne se modifie pas sur place : « Rectifier » ajoute un nouveau bloc et celui-ci passe « Rectifiée ».</p>';
+    } else if (entry.status === 'rectified') {
+      stateNote = '<p class="hint">Cette contribution a été rectifiée par la contribution #' + entry.rectifiedBy + ' : elle reste dans la chaîne, ses votes sont fermés et son hash est inchangé.</p>';
+    } else if (entry.status === 'revision') {
+      stateNote = '<p class="hint">' + (entry.replacedBy ? 'Cette contribution a déjà été resoumise en contribution #' + entry.replacedBy + '.' : 'Votes fermés : cette contribution est en révision en attente de resoumission.') + '</p>';
+    }
     const body = document.createElement('div');
     body.innerHTML =
       '<div class="detail-badges"><span class="badge badge-field">' + esc(fieldLabel) + '</span>' + statusBadgeHtml(entry) +
-        (entry.revisionOf ? '<span class="badge badge-revision">Révision de #' + entry.revisionOf + '</span>' : '') + '</div>' +
+        (entry.revisionOf ? '<span class="badge badge-revision">Révision de #' + entry.revisionOf + '</span>' : '') +
+        (entry.rectifies ? '<span class="badge badge-rectifies">Rectifie #' + entry.rectifies + '</span>' : '') + '</div>' +
       '<div class="detail-title">' + esc(entry.title) + '</div>' +
       '<p class="detail-meta">Contribution #' + entry.id + ' · ' + esc(fmtDate(entry.timestamp)) + ' · Déclaration de connaissances : ' + (entry.expert ? 'oui' : 'non') + '</p>' +
       '<div class="detail-content">' + esc(entry.content) + '</div>' + tagsHtml +
@@ -1969,11 +2194,20 @@ const KC = (function () {
     if (entry.status === 'pending') {
       actions.push({ label: 'Valider', className: 'btn btn-approve', onClick: function () { if (!app.busy) castVote(entry.id, 'approve', ''); } });
       actions.push({ label: 'Rejeter', className: 'btn btn-danger-outline', onClick: function () { if (!app.busy) openRejectModal(entry.id); } });
-    } else if (entry.status === 'revision' && !entry.replacedBy) {
+    } else if (canRevise(entry)) {
       actions.push({ label: 'Réviser et resoumettre', className: 'btn btn-outline', onClick: function () { if (!app.busy) { closeModal(false); startRevision(entry.id); } } });
+    }
+    if (canRectify(entry)) {
+      actions.push({ label: 'Rectifier (nouveau bloc)', className: 'btn btn-outline', onClick: function () { if (!app.busy) { closeModal(false); startRectify(entry.id); } } });
     }
     if (entry.replacedBy) {
       actions.push({ label: 'Voir la révision #' + entry.replacedBy, className: 'btn btn-ghost', onClick: function () { openEntryModal(entry.replacedBy); } });
+    }
+    if (entry.rectifies) {
+      actions.push({ label: 'Voir la contribution rectifiée #' + entry.rectifies, className: 'btn btn-ghost', onClick: function () { openEntryModal(entry.rectifies); } });
+    }
+    if (entry.rectifiedBy) {
+      actions.push({ label: 'Voir la rectification #' + entry.rectifiedBy, className: 'btn btn-ghost', onClick: function () { openEntryModal(entry.rectifiedBy); } });
     }
     actions.push({ label: 'Markdown', className: 'btn btn-ghost', onClick: function () { exportEntryMarkdown(entry.id); } });
     actions.push({ label: 'Fermer', className: 'btn btn-ghost', onClick: function () { closeModal(); } });
@@ -2012,14 +2246,17 @@ const KC = (function () {
     ev.preventDefault();
     if (app.busy) return;
     hideFormError();
-    const revisionOf = app.revisionTarget;
+    const source = revisionSource();
+    const revisionOf = source && source.mode === 'revision' ? source.entry.id : null;
+    const rectifies = source && source.mode === 'rectify' ? source.entry.id : null;
     const payload = {
       title: $('entryTitle').value,
       field: $('entryField').value,
       content: $('entryContent').value,
       tags: $('entryTags').value,
       expert: $('isExpert').checked,
-      revisionOf: revisionOf
+      revisionOf: revisionOf,
+      rectifies: rectifies
     };
     app.busy = true;
     setBodyBusy(true);
@@ -2038,6 +2275,8 @@ const KC = (function () {
         showToast('Bloc ajouté en mémoire, mais la sauvegarde locale a échoué. Exportez le JSON.', 'error');
       } else if (revisionOf !== null) {
         showToast('Révision enregistrée : contribution #' + result.block.seq + ' ajoutée à la chaîne.', 'success');
+      } else if (rectifies !== null) {
+        showToast('Rectification enregistrée : bloc #' + result.block.seq + ' rectifie #' + rectifies + '.', 'success');
       } else {
         showToast('Contribution #' + result.block.seq + ' ajoutée à la chaîne.', 'success');
       }
@@ -2083,6 +2322,34 @@ const KC = (function () {
         title.setSelectionRange(title.value.length, title.value.length);
       } catch (e) { /* ignore */ }
     }
+  }
+
+  /* Rectifier : jamais de modification sur place. On prépare une nouvelle contribution qui référencera l'ancienne. */
+  function startRectify(id) {
+    const entry = getDerived().value.entriesById.get(id);
+    if (!entry) { showToast('Contribution introuvable.', 'error'); return; }
+    /* Une rectification peut elle-même être rectifiée (ex. coquille dans la correction) : on enchaîne alors #1 ← #7 ← #10. */
+    if (!canRectify(entry)) {
+      showToast('Cette contribution ne peut pas être rectifiée (statut : ' + (STATUS_LABELS[entry.status] || entry.status) + '). Seules les contributions vérifiées ou en attente peuvent l’être.', 'error');
+      return;
+    }
+    app.revisionTarget = entry.id;
+    $('entryTitle').value = entry.title;
+    $('entryField').value = entry.field;
+    $('entryContent').value = entry.content;
+    $('entryTags').value = entry.tags.join(', ');
+    $('isExpert').checked = Boolean(entry.expert);
+    hideFormError();
+    renderRevisionBanner();
+    showView('submit');
+    const title = $('entryTitle');
+    if (title) {
+      try {
+        title.focus();
+        title.setSelectionRange(title.value.length, title.value.length);
+      } catch (e) { /* ignore */ }
+    }
+    showToast('Textes repris de #' + entry.id + '. Corrigez puis ajoutez : un nouveau bloc sera créé.', 'info');
   }
 
   function cancelRevision() {
@@ -2290,7 +2557,8 @@ const KC = (function () {
     }
     const s = result.summary;
     let summaryText = plural(s.blocks, 'bloc') + ', ' + plural(s.entries, 'contribution') + ' — ' +
-      s.verified + (s.verified === 1 ? ' vérifiée' : ' vérifiées') + ', ' + s.pending + ' en attente, ' + s.revision + ' en révision';
+      s.verified + (s.verified === 1 ? ' vérifiée' : ' vérifiées') + ', ' + s.pending + ' en attente, ' + s.revision + ' en révision' +
+      (s.rectified ? ', ' + s.rectified + (s.rectified === 1 ? ' rectifiée' : ' rectifiées') : '');
     if (s.legacyBlocks) summaryText += ' · ' + plural(s.legacyBlocks, 'bloc hérité v1 conservé', 'blocs hérités v1 conservés') + ' et vérifiés avec l’ancienne méthode';
     if (confirmReplace && app.data && app.data.blocks.length > 0) {
       const currentCount = app.data.blocks.length;
@@ -2381,8 +2649,11 @@ const KC = (function () {
       app.loadWarning = null;
       app.search = '';
       app.filterField = '';
+      app.filterTag = '';
+      app.filterStatus = '';
       $('searchInput').value = '';
       $('filterField').value = '';
+      $('filterStatus').value = '';
       $('importResult').hidden = true;
       $('importResult').textContent = '';
       $('importResult').className = 'alert';
@@ -2412,12 +2683,21 @@ const KC = (function () {
     if (action === 'clear-filters') {
       app.search = '';
       app.filterField = '';
+      app.filterTag = '';
+      app.filterStatus = '';
       $('searchInput').value = '';
       $('filterField').value = '';
+      $('filterStatus').value = '';
       renderFeed();
       return;
     }
     if (app.busy) return;
+    if (action === 'filter-tag') {
+      app.filterTag = el.dataset.tag || '';
+      renderFeed();
+      try { $('filterTag').focus(); } catch (e) { /* ignore */ }
+      return;
+    }
     if (action === 'new-entry') {
       showView('submit');
       const title = $('entryTitle');
@@ -2429,6 +2709,7 @@ const KC = (function () {
     if (action === 'reject' && Number.isInteger(id)) { openRejectModal(id); return; }
     if (action === 'detail' && Number.isInteger(id)) { openEntryModal(id); return; }
     if (action === 'revise' && Number.isInteger(id)) { startRevision(id); return; }
+    if (action === 'rectify' && Number.isInteger(id)) { startRectify(id); return; }
     if (action === 'cancel-revision') { cancelRevision(); return; }
   }
 
@@ -2472,6 +2753,10 @@ const KC = (function () {
     if (search) search.addEventListener('input', function (ev) { app.search = ev.target.value || ''; renderFeed(); });
     const filter = $('filterField');
     if (filter) filter.addEventListener('change', function (ev) { app.filterField = ev.target.value || ''; renderFeed(); });
+    const filterTag = $('filterTag');
+    if (filterTag) filterTag.addEventListener('change', function (ev) { app.filterTag = ev.target.value || ''; renderFeed(); });
+    const filterStatus = $('filterStatus');
+    if (filterStatus) filterStatus.addEventListener('change', function (ev) { app.filterStatus = ev.target.value || ''; renderFeed(); });
     const form = $('entryForm');
     if (form) form.addEventListener('submit', onSubmit);
     const verifyBtn = $('verifyNowBtn');

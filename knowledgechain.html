@@ -1,0 +1,2545 @@
+<!DOCTYPE html>
+<!--
+  KnowledgeChain v2 - journal de connaissance local, fichier autonome sans réseau.
+  Inspiration et crédits :
+  - disclosure-ledger (HanawaBanana/disclosure-ledger), licence MIT, Copyright (c) 2026 Disclosure Ledger contributors :
+    idées du JSON canonique avant hachage et de la vérification d'intégrité. Aucun code source repris textuellement.
+    Texte complet de la licence MIT : voir README.md, section Crédits et licences.
+  - memoroid (SBogorad/memoroid), sans licence déclarée : seuls des principes généraux ont inspiré l'interface
+    (repli de téléchargement sur mobile, recherche, sommaire). Aucun code repris.
+-->
+<html lang="fr">
+<head>
+<script id="today-sandbox-shim">(function(){function m(){var s=Object.create(null);return{getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(s,k)?s[k]:null},setItem:function(k,v){s[String(k)]=String(v)},removeItem:function(k){delete s[String(k)]},clear:function(){s=Object.create(null)},key:function(i){var ks=Object.keys(s);return i>=0&&i<ks.length?ks[i]:null},get length(){return Object.keys(s).length}}}['localStorage','sessionStorage'].forEach(function(p){try{var t='__td_s__';window[p].setItem(t,'1');window[p].removeItem(t)}catch(e){try{Object.defineProperty(window,p,{configurable:true,enumerable:true,value:m()})}catch(_){}}});document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a[href^="#"]'):null;if(!a)return;var h=a.getAttribute('href')||'';if(h.length<2)return;var id=h.slice(1);try{id=decodeURIComponent(id)}catch(_){}var el=document.getElementById(id);if(!el)return;e.preventDefault();e.stopImmediatePropagation();el.scrollIntoView();},true);})();</script>
+<style id="today-l0-guard">:where(*,*::before,*::after){box-sizing:border-box}:where(img,video,canvas,svg){max-width:100%}:where(img,video){height:auto}</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b1020">
+<meta name="description" content="KnowledgeChain v2 : journal de connaissance local et hors ligne. JSON canonique avant hachage, chaîne SHA-256 réelle, vérification d’intégrité, export Markdown, aucune donnée envoyée sur le réseau.">
+<title>KnowledgeChain · Journal de connaissance local</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+:root {
+  color-scheme: dark;
+  --bg: #0b1020;
+  --surface: #151b31;
+  --surface-2: #1a2240;
+  --field-bg: #0d1326;
+  --border: rgba(148, 163, 255, 0.22);
+  --border-strong: rgba(165, 180, 252, 0.42);
+  --text: #edf1fb;
+  --text-dim: #b7c3da;
+  --text-mute: #93a3c2;
+  --primary: #818cf8;
+  --primary-strong: #4f46e5;
+  --secondary: #a78bfa;
+  --success: #6ee7b7;
+  --warning: #fde68a;
+  --danger: #fecdd3;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--text);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1000px 520px at 88% -12%, rgba(99, 102, 241, 0.26), transparent 62%),
+    radial-gradient(760px 480px at -18% 22%, rgba(139, 92, 246, 0.16), transparent 58%);
+  background-attachment: fixed;
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+body.modal-open { overflow: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: not-allowed; opacity: 0.55; box-shadow: none !important; transform: none !important; }
+h1, h2, h3, h4, p { margin-top: 0; }
+h2 { font-size: 1.28rem; line-height: 1.25; margin-bottom: 4px; letter-spacing: -0.01em; }
+h3 { font-size: 1.03rem; line-height: 1.3; margin-bottom: 8px; }
+a { color: #c7d2fe; }
+:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 2px; border-radius: 6px; }
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.skip-link {
+  position: absolute; left: 8px; top: -80px; z-index: 3000;
+  background: #1f2a4a; color: #fff; padding: 9px 12px; border-radius: 8px;
+  font-weight: 700; font-size: 0.85rem; text-decoration: none; border: 1px solid var(--border-strong);
+}
+.skip-link:focus { top: 8px; }
+
+/* En-tête */
+.app-header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(11, 16, 32, 0.93);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+.header-inner {
+  max-width: 1120px; margin: 0 auto;
+  padding: 10px 12px 9px;
+  display: flex; flex-direction: column; gap: 9px;
+}
+.brand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.brand-mark { width: 34px; height: 34px; flex: 0 0 34px; display: block; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.brand-name { font-weight: 800; font-size: 1.08rem; letter-spacing: 0.005em; color: #e0e7ff; white-space: nowrap; }
+.brand-sub { display: none; font-size: 0.72rem; color: var(--text-dim); margin-top: 2px; white-space: nowrap; }
+.local-pill {
+  flex: 0 0 auto; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.01em;
+  color: #fde68a; background: rgba(245, 158, 11, 0.11);
+  border: 1px solid rgba(251, 191, 36, 0.38);
+  padding: 4px 9px; border-radius: 999px; white-space: nowrap; line-height: 1.35;
+}
+.nav-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tab-btn {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 38px; padding: 7px 3px;
+  border-radius: 10px; border: 1px solid transparent;
+  background: rgba(129, 140, 248, 0.08); color: var(--text-dim);
+  font-size: 0.78rem; font-weight: 700; line-height: 1.15; white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+  min-width: 0; overflow: hidden; text-overflow: ellipsis;
+}
+.tab-btn:hover { background: rgba(129, 140, 248, 0.15); color: #eef2ff; }
+.tab-btn[aria-current="page"] {
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  color: #ffffff; border-color: rgba(199, 210, 254, 0.35);
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.28);
+}
+@media (min-width: 420px) {
+  .tab-btn { font-size: 0.83rem; padding: 8px 6px; }
+  .brand-sub { display: block; }
+}
+@media (min-width: 720px) {
+  .header-inner { flex-direction: row; align-items: center; justify-content: space-between; padding: 12px 20px; gap: 18px; }
+  .brand-row { flex: 0 1 auto; }
+  .brand-mark { width: 38px; height: 38px; flex-basis: 38px; }
+  .brand-name { font-size: 1.2rem; }
+  .nav-tabs { display: flex; gap: 7px; flex: 0 0 auto; }
+  .tab-btn { padding: 8px 14px; min-height: 38px; font-size: 0.84rem; }
+}
+
+/* Structure */
+.container { max-width: 1120px; margin: 0 auto; padding: 14px 12px 20px; }
+.view { display: none; }
+.view.active { display: block; animation: fadeIn 0.22s ease-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@media (min-width: 720px) { .container { padding: 22px 20px 30px; } }
+
+.section-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin: 2px 0 12px; }
+.section-head > div { min-width: 0; flex: 1 1 180px; }
+.head-sub { font-size: 0.82rem; color: var(--text-dim); margin: 2px 0 0; }
+.section-intro { font-size: 0.9rem; color: var(--text-dim); margin: 4px 0 12px; max-width: 68ch; }
+.card-text { font-size: 0.88rem; color: var(--text-dim); margin: 0 0 10px; }
+.card-text strong { color: var(--text); }
+.hint-inline { font-weight: 500; color: var(--text-mute); font-size: 0.76rem; }
+.divider { height: 1px; background: rgba(148, 163, 184, 0.14); margin: 16px 0; }
+.muted { color: var(--text-mute); font-size: 0.86rem; margin: 0; }
+
+/* Bandeaux d'alerte */
+.alert {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 10px 12px; border-radius: 12px; border: 1px solid transparent;
+  font-size: 0.83rem; line-height: 1.45; margin-bottom: 10px; overflow-wrap: anywhere;
+}
+.alert-warning { background: rgba(245, 158, 11, 0.10); border-color: rgba(251, 191, 36, 0.35); color: #fde68a; }
+.alert-danger { background: rgba(244, 63, 94, 0.11); border-color: rgba(251, 113, 133, 0.42); color: #fecdd3; }
+.alert-info { background: rgba(99, 102, 241, 0.11); border-color: rgba(129, 140, 248, 0.36); color: #dbe2ff; }
+.alert-success { background: rgba(16, 185, 129, 0.11); border-color: rgba(52, 211, 153, 0.38); color: #a7f3d0; }
+
+/* Cartes et compteurs */
+.card {
+  background: linear-gradient(180deg, rgba(26, 34, 64, 0.92), rgba(20, 26, 48, 0.94));
+  border: 1px solid var(--border); border-radius: 16px;
+  padding: 15px; margin-bottom: 12px;
+}
+.card-sub { font-size: 0.84rem; color: var(--text-dim); margin: 0 0 10px; }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 2px 0 16px; }
+.stat-card {
+  background: linear-gradient(145deg, rgba(99, 102, 241, 0.16), rgba(139, 92, 246, 0.07));
+  border: 1px solid var(--border); border-radius: 14px; padding: 11px 12px 10px; min-width: 0;
+}
+.stat-number { font-size: 1.62rem; font-weight: 800; line-height: 1.1; color: #dbe2ff; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat-label { font-size: 0.75rem; color: var(--text-dim); margin-top: 3px; line-height: 1.3; }
+.stats.compact { margin: 12px 0 0; }
+.stats.compact .stat-card { padding: 10px; }
+.stats.compact .stat-number { font-size: 1.35rem; }
+@media (min-width: 700px) {
+  .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .stat-card { padding: 13px 14px 12px; }
+  .stat-number { font-size: 1.85rem; }
+  .card { padding: 18px; }
+}
+
+/* Puce d'état de la chaîne */
+.status-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 32px; padding: 5px 10px; border-radius: 999px;
+  font-size: 0.75rem; font-weight: 800; line-height: 1.2; white-space: nowrap;
+  border: 1px solid transparent; background: transparent; flex: 0 0 auto;
+}
+.chip-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: 0 0 7px; }
+.spinner {
+  width: 13px; height: 13px; flex: 0 0 13px; display: inline-block;
+  border: 2px solid rgba(199, 210, 254, 0.3); border-top-color: #c7d2fe;
+  border-radius: 50%; animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.status-valid { color: #86efac; border-color: rgba(74, 222, 128, 0.38); background: rgba(16, 185, 129, 0.11); }
+.status-invalid { color: #fda4af; border-color: rgba(251, 113, 133, 0.45); background: rgba(244, 63, 94, 0.12); }
+.status-checking { color: #c7d2fe; border-color: rgba(165, 180, 252, 0.36); background: rgba(99, 102, 241, 0.12); }
+
+/* Champs et boutons */
+.controls { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.input, .select, .textarea {
+  width: 100%; background: var(--field-bg); color: var(--text);
+  border: 1px solid var(--border); border-radius: 10px;
+  padding: 11px 12px; font-size: 0.95rem; line-height: 1.4;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.input::placeholder, .textarea::placeholder { color: #8ea0c0; opacity: 1; }
+.input:focus, .select:focus, .textarea:focus {
+  outline: none; border-color: #a5b4fc; box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.22);
+}
+.search-input { -webkit-appearance: none; appearance: none; }
+.search-input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.select-wrap { position: relative; }
+.select-wrap::after {
+  content: ""; position: absolute; right: 15px; top: 50%; width: 8px; height: 8px;
+  border-right: 2px solid var(--text-dim); border-bottom: 2px solid var(--text-dim);
+  transform: translateY(-70%) rotate(45deg); pointer-events: none;
+}
+.select { -webkit-appearance: none; appearance: none; padding-right: 38px; }
+.textarea { resize: vertical; min-height: 140px; }
+.textarea-small { min-height: 86px; font-size: 0.9rem; }
+.file-input {
+  width: 100%; font-size: 0.84rem; color: var(--text-dim);
+  background: rgba(8, 12, 26, 0.45); border: 1px dashed var(--border-strong);
+  border-radius: 10px; padding: 9px;
+}
+.file-input::file-selector-button {
+  font: inherit; font-weight: 700; color: #eef2ff; background: rgba(129, 140, 248, 0.22);
+  border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px 11px; margin-right: 10px; cursor: pointer;
+}
+@media (min-width: 620px) {
+  .controls { flex-direction: row; align-items: stretch; }
+  .controls .search-input { flex: 1 1 auto; min-width: 0; }
+  .controls .select-wrap { flex: 0 0 230px; }
+}
+
+.form-field { margin-bottom: 14px; }
+.form-label, .form-field > label {
+  display: block; font-size: 0.82rem; font-weight: 700; color: #e2e8f7; margin-bottom: 6px;
+}
+.req { color: #fda4af; font-weight: 800; }
+.hint { font-size: 0.76rem; color: var(--text-mute); margin: 5px 0 0; line-height: 1.4; }
+.checkbox-row {
+  display: flex; align-items: flex-start; gap: 10px;
+  font-size: 0.82rem; color: var(--text-dim); line-height: 1.45; cursor: pointer; padding: 2px 0;
+}
+.checkbox-row input { width: 18px; height: 18px; flex: 0 0 18px; margin: 2px 0 0; accent-color: #818cf8; }
+.form-error { margin-bottom: 12px; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 42px; padding: 10px 14px; border-radius: 10px;
+  border: 1px solid transparent; color: #ffffff;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.24);
+  font-weight: 800; font-size: 0.88rem; line-height: 1.2;
+  text-align: center; text-decoration: none; user-select: none; -webkit-user-select: none;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.18s ease;
+}
+.btn:active { transform: translateY(1px); box-shadow: none; }
+.btn-small { min-height: 36px; padding: 7px 11px; font-size: 0.8rem; border-radius: 9px; box-shadow: none; }
+.btn-block { width: 100%; }
+.btn-ghost { background: rgba(129, 140, 248, 0.08); border-color: var(--border); color: #dbe2ff; box-shadow: none; }
+.btn-ghost:hover { background: rgba(129, 140, 248, 0.15); }
+.btn-outline { background: rgba(99, 102, 241, 0.09); border-color: rgba(165, 180, 252, 0.46); color: #dbe2ff; box-shadow: none; }
+.btn-outline:hover { background: rgba(99, 102, 241, 0.16); }
+.btn-approve { background: rgba(16, 185, 129, 0.13); border-color: rgba(52, 211, 153, 0.46); color: #a7f3d0; box-shadow: none; }
+.btn-approve:hover { background: rgba(16, 185, 129, 0.21); }
+.btn-danger { background: linear-gradient(135deg, #be123c, #e11d48); box-shadow: 0 6px 18px rgba(225, 29, 72, 0.22); }
+.btn-danger-outline { background: rgba(244, 63, 94, 0.08); border-color: rgba(251, 113, 133, 0.42); color: #fecdd3; box-shadow: none; }
+.btn-danger-outline:hover { background: rgba(244, 63, 94, 0.16); }
+@media (hover: hover) {
+  .btn:hover { transform: translateY(-1px); }
+  .btn-small:hover { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
+
+/* Liste des contributions */
+.entries-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 860px) { .entries-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+.entry-card {
+  position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  background: linear-gradient(180deg, #1a2240, #141a30);
+  border: 1px solid var(--border); border-radius: 16px; padding: 14px 14px 13px 16px;
+}
+.entry-card::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  background: #818cf8; opacity: 0.7;
+}
+.entry-card.status-verified::before { background: #34d399; opacity: 1; }
+.entry-card.status-pending::before { background: #fbbf24; opacity: 1; }
+.entry-card.status-revision::before { background: #fb7185; opacity: 1; }
+.entry-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 8px; border-radius: 999px; border: 1px solid transparent;
+  font-size: 0.69rem; font-weight: 800; line-height: 1.4; white-space: nowrap;
+}
+.badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex: 0 0 5px; }
+.badge-field { background: rgba(99, 102, 241, 0.13); color: #c7d2fe; border-color: rgba(129, 140, 248, 0.30); }
+.badge-verified { background: rgba(16, 185, 129, 0.13); color: #a7f3d0; border-color: rgba(52, 211, 153, 0.36); }
+.badge-pending { background: rgba(245, 158, 11, 0.12); color: #fde68a; border-color: rgba(251, 191, 36, 0.36); }
+.badge-revision { background: rgba(244, 63, 94, 0.12); color: #fecdd3; border-color: rgba(251, 113, 133, 0.38); }
+.entry-title { font-size: 1.04rem; font-weight: 750; line-height: 1.32; margin: 0 0 4px; color: #f3f6ff; overflow-wrap: anywhere; }
+.entry-meta { font-size: 0.73rem; color: var(--text-mute); margin: 0 0 8px; }
+.entry-content {
+  font-size: 0.89rem; color: #d5ddf1; margin: 0 0 9px; white-space: pre-wrap; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.tags { display: flex; flex-wrap: wrap; gap: 5px; list-style: none; padding: 0; margin: 0 0 9px; }
+.tag { font-size: 0.71rem; color: #c7d2fe; background: rgba(99, 102, 241, 0.10); border: 1px solid rgba(129, 140, 248, 0.23); border-radius: 6px; padding: 2px 7px; overflow-wrap: anywhere; }
+.reject-note {
+  font-size: 0.79rem; color: #fecdd3; background: rgba(244, 63, 94, 0.08);
+  border-left: 3px solid rgba(251, 113, 133, 0.7); border-radius: 0 8px 8px 0;
+  padding: 7px 9px; margin: 0 0 9px; overflow-wrap: anywhere; white-space: pre-wrap;
+}
+.replaced-note { font-size: 0.78rem; color: #fecdd3; margin: 0 0 9px; overflow-wrap: anywhere; }
+.vote-box { margin-top: auto; padding-top: 6px; }
+.vote-line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 0.75rem; color: var(--text-dim); margin-bottom: 5px; }
+.vote-line strong { color: #eef2ff; font-variant-numeric: tabular-nums; }
+.progress { height: 6px; border-radius: 999px; overflow: hidden; background: rgba(8, 12, 26, 0.78); border: 1px solid rgba(148, 163, 184, 0.13); }
+.progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6366f1, #8b5cf6); transition: width 0.3s ease; }
+.status-verified .progress-fill { background: linear-gradient(90deg, #10b981, #34d399); }
+.status-revision .progress-fill { background: linear-gradient(90deg, #e11d48, #fb7185); }
+.entry-hash {
+  margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(148, 163, 184, 0.13);
+  font-family: var(--mono); font-size: 0.7rem; line-height: 1.5; color: var(--text-mute); overflow-wrap: anywhere;
+}
+.entry-hash code { font-family: inherit; color: #c7d2fe; }
+.entry-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.entry-actions .btn { flex: 1 1 auto; }
+.entry-actions .btn-ghost { flex: 0 1 auto; }
+
+.empty {
+  text-align: center; padding: 28px 16px; border: 1px dashed rgba(148, 163, 184, 0.30);
+  border-radius: 16px; background: rgba(20, 26, 48, 0.5); color: var(--text-dim);
+}
+.empty h3 { color: var(--text); margin-bottom: 6px; }
+.empty p { font-size: 0.86rem; margin: 0 auto 14px; max-width: 36ch; }
+.empty-inline { font-size: 0.86rem; color: var(--text-mute); margin: 0; }
+
+/* Bandeau de révision */
+.revision-banner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  background: rgba(245, 158, 11, 0.10); border: 1px solid rgba(251, 191, 36, 0.36);
+  border-radius: 12px; padding: 10px 12px; margin-bottom: 12px;
+  font-size: 0.83rem; line-height: 1.4; color: #fde68a;
+}
+.revision-banner > span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.revision-banner strong { color: #fff7d6; }
+
+/* Profil */
+.identity-id {
+  display: block; font-family: var(--mono); font-size: 0.77rem; line-height: 1.5;
+  color: #c7d2fe; background: rgba(8, 12, 26, 0.5); border: 1px solid rgba(148, 163, 184, 0.15);
+  border-radius: 10px; padding: 10px; margin: 0 0 8px; overflow-wrap: anywhere; word-break: break-all;
+}
+.my-list { display: flex; flex-direction: column; gap: 8px; }
+.my-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 10px 11px; background: rgba(8, 12, 26, 0.35);
+  border: 1px solid rgba(148, 163, 184, 0.14); border-radius: 12px;
+}
+.my-item-main { min-width: 0; flex: 1 1 170px; }
+.my-item-title { font-weight: 700; color: var(--text); font-size: 0.89rem; margin: 0 0 4px; overflow-wrap: anywhere; line-height: 1.35; }
+.my-item-meta { font-size: 0.73rem; color: var(--text-mute); margin: 0; }
+
+/* Intégrité */
+.integrity-hero { display: flex; align-items: flex-start; gap: 12px; }
+.integrity-icon {
+  width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 1.15rem; line-height: 1; border: 1px solid transparent;
+}
+.integrity-copy { min-width: 0; flex: 1 1 auto; }
+.integrity-hero.is-valid .integrity-icon { background: rgba(16, 185, 129, 0.14); border-color: rgba(52, 211, 153, 0.46); color: #86efac; }
+.integrity-hero.is-invalid .integrity-icon { background: rgba(244, 63, 94, 0.14); border-color: rgba(251, 113, 133, 0.52); color: #fda4af; }
+.integrity-hero.is-checking .integrity-icon { background: rgba(99, 102, 241, 0.14); border-color: rgba(165, 180, 252, 0.42); color: #c7d2fe; }
+.integrity-title { font-size: 1.16rem; font-weight: 800; margin: 0 0 3px; line-height: 1.25; }
+.integrity-detail { font-size: 0.86rem; color: var(--text-dim); margin: 0; overflow-wrap: anywhere; }
+.meta-box {
+  margin-top: 12px; padding: 10px 12px; background: rgba(8, 12, 26, 0.46);
+  border: 1px solid rgba(148, 163, 184, 0.15); border-radius: 10px;
+  font-size: 0.78rem; color: var(--text-dim); line-height: 1.5; overflow-wrap: anywhere;
+}
+.hash-full {
+  display: block; margin-top: 3px; font-family: var(--mono); font-size: 0.73rem;
+  color: #c7d2fe; line-height: 1.5; overflow-wrap: anywhere; word-break: break-all;
+}
+.rule-list { margin: 6px 0 0; padding-left: 18px; color: var(--text-dim); font-size: 0.84rem; line-height: 1.6; }
+.rule-list li { margin-bottom: 5px; }
+.rule-list strong { color: var(--text); }
+.rule-list code { font-family: var(--mono); font-size: 0.78rem; color: #c7d2fe; overflow-wrap: anywhere; word-break: break-all; }
+.danger-zone { border-color: rgba(251, 113, 133, 0.30); }
+
+/* Fenêtre modale */
+.modal {
+  position: fixed; inset: 0; z-index: 1000; display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(3, 6, 15, 0.84);
+}
+.modal-panel {
+  width: 100%; max-width: 640px; max-height: 90vh; max-height: 90dvh; overflow-y: auto;
+  -webkit-overflow-scrolling: touch; background: #151b31;
+  border: 1px solid rgba(165, 180, 252, 0.36); border-radius: 20px 20px 0 0;
+  padding: 16px 15px calc(16px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.5);
+  animation: sheetUp 0.2s ease-out;
+}
+@keyframes sheetUp { from { transform: translateY(24px); opacity: 0.6; } to { transform: translateY(0); opacity: 1; } }
+@media (min-width: 640px) {
+  .modal { align-items: center; padding: 20px; }
+  .modal-panel { border-radius: 20px; padding: 20px 22px 20px; animation: fadeIn 0.2s ease-out; }
+}
+.modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.modal-head h3 { margin: 0; font-size: 1.1rem; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+.modal-close {
+  width: 38px; height: 38px; flex: 0 0 38px; border-radius: 10px;
+  background: rgba(148, 163, 184, 0.10); border: 1px solid var(--border);
+  color: var(--text-dim); font-size: 1.35rem; line-height: 1; display: flex; align-items: center; justify-content: center;
+}
+.modal-body { font-size: 0.89rem; color: var(--text-dim); line-height: 1.5; }
+.modal-body p { margin: 0 0 10px; }
+.modal-body strong { color: var(--text); }
+.modal-body h4 { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-mute); margin: 16px 0 7px; font-weight: 800; }
+.modal-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(148, 163, 184, 0.14); }
+.modal-actions .btn { flex: 1 1 auto; }
+
+/* Détail d'une contribution */
+.detail-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.detail-title { font-size: 1.08rem; font-weight: 800; color: var(--text); line-height: 1.32; margin: 0 0 4px; overflow-wrap: anywhere; }
+.detail-meta { font-size: 0.76rem; color: var(--text-mute); margin: 0 0 10px; overflow-wrap: anywhere; }
+.detail-content {
+  white-space: pre-wrap; overflow-wrap: anywhere; color: #dbe3f5; background: rgba(8, 12, 26, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.14); border-radius: 10px; padding: 12px;
+  margin: 0 0 12px; max-height: 38vh; overflow-y: auto; font-size: 0.89rem; line-height: 1.55;
+}
+.hash-pair { margin-bottom: 10px; }
+.hash-label { display: block; font-size: 0.74rem; color: var(--text-mute); }
+.vote-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.vote-history li { padding: 8px 9px; background: rgba(8, 12, 26, 0.4); border: 1px solid rgba(148, 163, 184, 0.13); border-radius: 9px; font-size: 0.78rem; color: var(--text-dim); }
+.vote-tag { font-weight: 800; margin-right: 6px; }
+.vote-yes { color: #86efac; }
+.vote-no { color: #fda4af; }
+.vote-note { margin-top: 4px; color: #fecdd3; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Toast et pied de page */
+.toast {
+  position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 2000;
+  max-width: 460px; margin: 0 auto; padding: 12px 14px; border-radius: 12px;
+  background: #1c2748; color: #eef2ff; border: 1px solid rgba(165, 180, 252, 0.45);
+  font-size: 0.86rem; font-weight: 650; line-height: 1.4; text-align: center; overflow-wrap: anywhere;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.5);
+  transform: translateY(130%); opacity: 0; pointer-events: none;
+  transition: transform 0.24s ease, opacity 0.24s ease;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast-error { background: #3b1624; border-color: rgba(251, 113, 133, 0.55); color: #fecdd3; }
+.toast-success { background: #102d2a; border-color: rgba(52, 211, 153, 0.5); color: #bbf7d0; }
+.toast-info { background: #1b2450; border-color: rgba(165, 180, 252, 0.45); color: #dbe2ff; }
+.app-footer { text-align: center; font-size: 0.74rem; color: var(--text-mute); padding: 10px 14px calc(26px + env(safe-area-inset-bottom, 0px)); line-height: 1.6; }
+
+/* Markdown et v2 */
+.md-preview { min-height: 220px; max-height: 46vh; font-family: var(--mono); font-size: 0.76rem; white-space: pre; overflow: auto; }
+.card code { font-family: var(--mono); font-size: 0.8rem; color: #c7d2fe; overflow-wrap: anywhere; }
+
+/* Ajustements de mise en page */
+.entries-grid > .empty { grid-column: 1 / -1; }
+.my-item-badge { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.detail-votes { margin-top: 10px; }
+
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Aller au contenu</a>
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand-row">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="kcg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#818cf8"/>
+              <stop offset="1" stop-color="#c084fc"/>
+            </linearGradient>
+          </defs>
+          <path d="M20 2.8 35.1 11.3v17.4L20 37.2 4.9 28.7V11.3Z" fill="rgba(99,102,241,0.12)" stroke="url(#kcg)" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M14.2 16.6h11.6M14.2 23.4h11.6M20 11.5v17" stroke="url(#kcg)" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <div class="brand-text">
+          <span class="brand-name">KnowledgeChain</span>
+          <span class="brand-sub">Journal de connaissance local</span>
+        </div>
+      </div>
+      <span class="local-pill" title="Aucun réseau, aucun autre utilisateur : tout reste dans ce navigateur.">Local · 1 personne</span>
+    </div>
+    <nav class="nav-tabs" aria-label="Navigation principale">
+      <button type="button" class="tab-btn" data-view="feed" aria-controls="view-feed" aria-current="page">Explorer</button>
+      <button type="button" class="tab-btn" data-view="submit" aria-controls="view-submit">Contribuer</button>
+      <button type="button" class="tab-btn" data-view="integrity" aria-controls="view-integrity">Intégrité</button>
+      <button type="button" class="tab-btn" data-view="profile" aria-controls="view-profile">Profil</button>
+    </nav>
+  </div>
+</header>
+<main id="main" class="container" tabindex="-1">
+  <div id="banners" aria-live="polite"></div>
+  <section id="view-feed" class="view active" aria-labelledby="feed-title">
+    <div class="stats" aria-label="Compteurs réels de la chaîne">
+      <div class="stat-card"><div class="stat-number" id="statEntries">0</div><div class="stat-label">Savoirs archivés</div></div>
+      <div class="stat-card"><div class="stat-number" id="statVerified">0</div><div class="stat-label">Vérifiés (3 validations)</div></div>
+      <div class="stat-card"><div class="stat-number" id="statVotes">0</div><div class="stat-label">Votes enregistrés</div></div>
+      <div class="stat-card"><div class="stat-number" id="statBlocks">0</div><div class="stat-label">Blocs chaînés</div></div>
+    </div>
+    <div class="section-head">
+      <div>
+        <h2 id="feed-title">Base de connaissances</h2>
+        <p class="head-sub" id="feedSub">Aucune contribution archivée</p>
+      </div>
+      <button type="button" class="status-chip status-checking" id="chainChip" title="Voir l’état d’intégrité de la chaîne">
+        <span class="spinner" aria-hidden="true"></span><span id="chainChipText">Vérification…</span>
+      </button>
+    </div>
+    <div class="controls">
+      <label class="visually-hidden" for="searchInput">Rechercher dans les contributions</label>
+      <input type="search" id="searchInput" class="input search-input" placeholder="Rechercher (titre, contenu, tag)…" autocomplete="off" maxlength="120">
+      <div class="select-wrap">
+        <label class="visually-hidden" for="filterField">Filtrer par domaine</label>
+        <select id="filterField" class="select">
+          <option value="">Tous les domaines</option>
+          <option value="tech">Technologie</option>
+          <option value="medecine">Médecine</option>
+          <option value="droit">Droit</option>
+          <option value="artisanat">Artisanat</option>
+          <option value="science">Science</option>
+          <option value="autre">Autre</option>
+        </select>
+      </div>
+    </div>
+    <div id="entriesList" class="entries-grid"></div>
+  </section>
+  <section id="view-submit" class="view" aria-labelledby="submit-title">
+    <h2 id="submit-title">Nouvelle contribution</h2>
+    <p class="section-intro">Votre texte devient un bloc dont l’empreinte SHA-256 est calculée sur un <strong>JSON canonique</strong> (clés triées, sans espace) puis chaînée au bloc précédent. Il faudra 3 validations locales pour qu’il passe « Vérifié ».</p>
+    <div id="revisionBanner" class="revision-banner" hidden></div>
+    <div class="card">
+      <div id="formError" class="alert alert-danger form-error" role="alert" hidden></div>
+      <form id="entryForm" novalidate>
+        <div class="form-field">
+          <label for="entryTitle">Titre <span class="req" aria-hidden="true">*</span></label>
+          <input type="text" id="entryTitle" class="input" maxlength="120" required autocomplete="off" placeholder="Un titre court et précis">
+        </div>
+        <div class="form-field">
+          <label for="entryField">Domaine <span class="req" aria-hidden="true">*</span></label>
+          <div class="select-wrap">
+            <select id="entryField" class="select" required>
+              <option value="">Choisir un domaine…</option>
+              <option value="tech">Technologie</option>
+              <option value="medecine">Médecine</option>
+              <option value="droit">Droit</option>
+              <option value="artisanat">Artisanat</option>
+              <option value="science">Science</option>
+              <option value="autre">Autre</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="entryContent">Contenu <span class="req" aria-hidden="true">*</span></label>
+          <textarea id="entryContent" class="textarea" rows="7" maxlength="30000" required placeholder="Ce que vous voulez consigner : méthode, sources, limites, détails pratiques…"></textarea>
+          <p class="hint">Le texte est conservé tel quel, sans validation par un tiers. 30 000 caractères maximum.</p>
+        </div>
+        <div class="form-field">
+          <label for="entryTags">Tags <span class="hint-inline">(facultatif)</span></label>
+          <input type="text" id="entryTags" class="input" maxlength="400" autocomplete="off" placeholder="ex. semis, tomate, jardin">
+          <p class="hint">Séparés par des virgules, 12 tags maximum, 30 caractères par tag.</p>
+        </div>
+        <label class="checkbox-row" for="isExpert">
+          <input type="checkbox" id="isExpert">
+          <span>Je déclare avoir des connaissances particulières dans ce domaine (déclaration personnelle, non vérifiée).</span>
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-block" id="submitBtn">Ajouter à la chaîne</button>
+        </div>
+      </form>
+    </div>
+    <div class="card">
+      <h3>Règles appliquées (en local)</h3>
+      <ul class="rule-list">
+        <li>Chaque contribution et chaque vote sont des <strong>blocs séparés</strong>, liés au hash SHA-256 du bloc précédent.</li>
+        <li>Chaque nouveau bloc est haché en <strong>JSON canonique</strong> (clés triées récursivement, compact) avec <code>hashVersion: 2</code> : le même contenu donne toujours le même hash.</li>
+        <li><strong>3 validations</strong> « Valider » → statut <strong>Vérifié</strong>. Ce sont vos clics : il n’y a aucun autre validateur.</li>
+        <li><strong>1 rejet</strong> → statut <strong>En révision</strong> ; les votes se ferment jusqu’à ce que vous resoumettiez une version révisée (nouveau bloc).</li>
+        <li>Ni réseau, ni synchronisation, ni consensus entre plusieurs personnes.</li>
+      </ul>
+    </div>
+  </section>
+  <section id="view-integrity" class="view" aria-labelledby="integrity-title">
+    <div class="section-head">
+      <div>
+        <h2 id="integrity-title">Intégrité de la chaîne</h2>
+        <p class="head-sub">Recalcul complet des SHA-256 (JSON canonique v2) et des liens entre blocs.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div id="integrityHero" class="integrity-hero is-checking">
+        <div class="integrity-icon" id="integrityIcon" aria-hidden="true">…</div>
+        <div class="integrity-copy">
+          <h3 class="integrity-title" id="integrityStatusTitle">Vérification…</h3>
+          <p class="integrity-detail" id="integrityStatusDetail">Calcul des empreintes SHA-256…</p>
+        </div>
+      </div>
+      <div id="integrityErrorBox" class="alert alert-danger" role="alert" hidden></div>
+      <div class="meta-box" id="integrityMeta">Aucune vérification terminée pour l’instant.</div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline btn-block" id="verifyNowBtn">Vérifier maintenant</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Vérifier un fichier JSON avant de l’accepter</h3>
+      <p class="card-sub">Le fichier est lu dans le navigateur et toute sa chaîne est recalculée. Rien n’est importé avant votre confirmation.</p>
+      <label class="form-label" for="verifyFileInput">Choisir une sauvegarde à contrôler</label>
+      <input type="file" id="verifyFileInput" class="file-input" accept="application/json,.json">
+      <div id="verifyFileResult" class="alert" role="status" hidden></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-block" id="verifyFileImportBtn" hidden>Importer cette sauvegarde vérifiée</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Sauvegarde JSON</h3>
+      <p class="card-sub">Tout est local. Exportez régulièrement pour ne pas dépendre du stockage de Chrome.</p>
+      <p class="card-text">Le fichier exporté contient le profil local, tous les blocs (contributions et votes) et leurs hashes. Un export v1 reste importable : ses blocs gardent leur ancienne empreinte et sont signalés « hérité v1 ».</p>
+      <button type="button" class="btn btn-block" id="exportBtn">Exporter toutes les données (.json)</button>
+      <div class="divider"></div>
+      <p class="card-text">Importer remplace toutes les données locales par le fichier choisi, <strong>après vérification complète</strong> de la chaîne.</p>
+      <label class="form-label" for="importInput">Importer une sauvegarde</label>
+      <input type="file" id="importInput" class="file-input" accept="application/json,.json">
+      <div id="importResult" class="alert" role="status" hidden></div>
+    </div>
+    <div class="card">
+      <h3>Export lisible en Markdown</h3>
+      <p class="card-sub">Un fichier <code>.md</code> du carnet entier, dans l’ordre chronologique : titre, statut, domaine, date, tags, contenu et hash de chaque contribution. Une entrée peut aussi être exportée seule depuis sa fenêtre Détails.</p>
+      <div class="form-actions">
+        <button type="button" class="btn btn-block" id="exportMdBtn">Exporter le carnet (.md)</button>
+        <button type="button" class="btn btn-ghost btn-block" id="previewMdBtn">Afficher / copier le Markdown</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Ce qui est garanti — et ce qui ne l’est pas</h3>
+      <ul class="rule-list">
+        <li><strong>Canonique :</strong> chaque nouveau bloc est haché sur un <strong>JSON canonique</strong> (clés triées récursivement, format compact, sans espace) qui inclut <code>hashVersion: 2</code>. Le même contenu produit toujours le même hash.</li>
+        <li><strong>Hérité v1 :</strong> les blocs créés avant la v2 gardent leur ancienne règle de hachage (ordre de champs fixe) et restent vérifiables ; l’écran le signale bloc par bloc.</li>
+        <li><strong>Garanti :</strong> chaque bloc contient le hash SHA-256 du bloc précédent ; toute modification d’un bloc déjà enregistré sans recalcul des suivants est détectée et signalée.</li>
+        <li><strong>Garanti :</strong> les compteurs et statuts sont calculés à partir des blocs présents, jamais inventés.</li>
+        <li><strong>Non garanti :</strong> aucune signature ni identité vérifiée. Le profil local est un identifiant aléatoire.</li>
+        <li><strong>Non garanti :</strong> une réécriture complète de la chaîne (tous les hashes recalculés) ou la suppression des tout derniers blocs ne sont pas détectables sans ancrage externe, qui n’est pas fourni.</li>
+        <li><strong>Non fourni :</strong> réseau décentralisé, synchronisation entre appareils, consensus entre plusieurs personnes. Usage local, une seule personne.</li>
+      </ul>
+    </div>
+    <div class="card danger-zone">
+      <h3>Effacer les données locales</h3>
+      <p class="card-sub">Supprime les blocs et le profil de ce navigateur. Les fichiers JSON et Markdown déjà exportés ne sont pas touchés.</p>
+      <button type="button" class="btn btn-danger-outline btn-block" id="resetBtn">Effacer toutes les données locales</button>
+    </div>
+  </section>
+  <section id="view-profile" class="view" aria-labelledby="profile-title">
+    <h2 id="profile-title">Profil local</h2>
+    <div class="card">
+      <h3>Identité locale</h3>
+      <p class="card-sub">Identifiant aléatoire généré dans ce navigateur. Ce n’est pas une identité vérifiée et il n’est rattaché à aucun compte.</p>
+      <span class="form-label">Empreinte du profil</span>
+      <code class="identity-id" id="profileId">—</code>
+      <p class="hint" id="profileCreated">—</p>
+      <div class="stats compact" aria-label="Activité réelle de cette base locale">
+        <div class="stat-card"><div class="stat-number" id="profEntries">0</div><div class="stat-label">Contributions</div></div>
+        <div class="stat-card"><div class="stat-number" id="profVerified">0</div><div class="stat-label">Vérifiées</div></div>
+        <div class="stat-card"><div class="stat-number" id="profApprovals">0</div><div class="stat-label">Validations émises</div></div>
+        <div class="stat-card"><div class="stat-number" id="profRejects">0</div><div class="stat-label">Rejets émis</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Contributions de cette chaîne</h3>
+      <p class="card-sub">Toutes les contributions enregistrées dans ce navigateur, de la plus récente à la plus ancienne.</p>
+      <div id="myEntries" class="my-list"></div>
+    </div>
+  </section>
+</main>
+<footer class="app-footer">
+  KnowledgeChain · version locale 2.0 · JSON canonique, vérification d’intégrité, export Markdown · aucune donnée ne quitte ce navigateur.<br>
+  Fichier HTML autonome : pas de service worker, pas de compte, pas de réseau.
+</footer>
+<div id="modal" class="modal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h3 id="modalTitle"></h3>
+      <button type="button" class="modal-close" id="modalClose" aria-label="Fermer la fenêtre">×</button>
+    </div>
+    <div id="modalBody" class="modal-body"></div>
+    <div id="modalActions" class="modal-actions"></div>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>
+/* KnowledgeChain — noyau vérifiable (aucun accès au DOM) */
+const KC = (function () {
+  'use strict';
+
+  const FORMAT = 'knowledgechain';
+  const VERSION = 2;                // format produit par la v2 (la version 1 reste lue et vérifiée)
+  const LEGACY_VERSION = 1;
+  const HASH_VERSION_LEGACY = 1;     // empreinte v1 : ordre de champs fixe, sans hashVersion
+  const HASH_VERSION_CANONICAL = 2;  // empreinte v2 : JSON canonique (clés triées, compact) + hashVersion: 2
+  const ZERO_HASH = '0'.repeat(64);
+  const REQUIRED_APPROVALS = 3;
+  const FIELDS = Object.freeze({
+    tech: 'Technologie',
+    medecine: 'Médecine',
+    droit: 'Droit',
+    artisanat: 'Artisanat',
+    science: 'Science',
+    autre: 'Autre'
+  });
+  const FIELD_KEYS = Object.freeze(Object.keys(FIELDS));
+  const MAX_TITLE = 120;
+  const MAX_CONTENT = 30000;
+  const MAX_TAGS = 12;
+  const MAX_TAG_LEN = 30;
+  const MAX_NOTE = 300;
+  const HEX64 = /^[0-9a-f]{64}$/;
+  const ISO_MS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+  const PROFILE_ID = /^kc_[0-9a-f]{32}$/;
+
+  class ChainError extends Error {
+    constructor(message, info) {
+      super(message);
+      this.name = 'ChainError';
+      info = info || {};
+      this.seq = info.seq === undefined ? null : info.seq;
+      this.index = info.index === undefined ? null : info.index;
+      this.type = info.type === undefined ? null : info.type;
+      this.code = info.code || 'invalid';
+    }
+  }
+
+  function fail(message, info) {
+    throw new ChainError(message, info);
+  }
+
+  function isObj(v) {
+    return v !== null && typeof v === 'object' && !Array.isArray(v);
+  }
+
+  function bytesToHex(bytes) {
+    let out = '';
+    for (let i = 0; i < bytes.length; i++) out += bytes[i].toString(16).padStart(2, '0');
+    return out;
+  }
+
+  function toIso(now) {
+    const d = now === undefined ? new Date() : (now instanceof Date ? now : new Date(now));
+    if (Number.isNaN(d.getTime())) throw new Error('Date invalide.');
+    return d.toISOString();
+  }
+
+  function isIso(v) {
+    if (typeof v !== 'string' || !ISO_MS.test(v)) return false;
+    const t = Date.parse(v);
+    return Number.isFinite(t) && new Date(t).toISOString() === v;
+  }
+
+  async function sha256Hex(text) {
+    const c = globalThis.crypto;
+    if (!c || !c.subtle || typeof c.subtle.digest !== 'function') {
+      throw new Error('Web Crypto (crypto.subtle) est indisponible dans ce contexte. Ouvrez le fichier directement dans Chrome (adresse en file://).');
+    }
+    const bytes = new TextEncoder().encode(String(text));
+    const digest = await c.subtle.digest('SHA-256', bytes);
+    return bytesToHex(new Uint8Array(digest));
+  }
+
+  /* JSON canonique (v2) : clés triées récursivement (ordre UTF-16, pas l'ordre d'insertion ni la locale),
+     tableaux dans leur ordre, format compact sans espace. Le même contenu donne toujours la même chaîne. */
+  function canonicalJSON(value) {
+    if (value === null) return 'null';
+    const t = typeof value;
+    if (t === 'string' || t === 'boolean') return JSON.stringify(value);
+    if (t === 'number') {
+      if (!Number.isFinite(value)) throw new Error('Nombre non fini : non sérialisable en JSON canonique.');
+      return JSON.stringify(value);
+    }
+    if (Array.isArray(value)) {
+      return '[' + value.map(function (v) { return canonicalJSON(v === undefined ? null : v); }).join(',') + ']';
+    }
+    if (t === 'object') {
+      const keys = Object.keys(value).filter(function (k) { return value[k] !== undefined; }).sort();
+      return '{' + keys.map(function (k) { return JSON.stringify(k) + ':' + canonicalJSON(value[k]); }).join(',') + '}';
+    }
+    throw new Error('Type non sérialisable en JSON canonique : ' + t);
+  }
+
+  /* Empreinte v1 (héritée) : ordre de champs explicite, sans hashVersion.
+     Conservée uniquement pour recalculer les blocs créés avant la v2 : ce n'est plus la règle des nouveaux blocs. */
+  function canonicalBlockV1(b) {
+    if (!isObj(b)) throw new Error('Bloc invalide.');
+    if (b.type === 'entry') {
+      return JSON.stringify({
+        type: 'entry', seq: b.seq, prevHash: b.prevHash, timestamp: b.timestamp,
+        author: b.author, title: b.title, field: b.field, content: b.content,
+        tags: b.tags, expert: b.expert, revisionOf: b.revisionOf
+      });
+    }
+    if (b.type === 'vote') {
+      return JSON.stringify({
+        type: 'vote', seq: b.seq, prevHash: b.prevHash, timestamp: b.timestamp,
+        validator: b.validator, target: b.target, vote: b.vote, note: b.note
+      });
+    }
+    throw new Error('Type de bloc inconnu.');
+  }
+
+  /* Empreinte v2 : tous les champs du bloc sauf "hash", avec hashVersion: 2, en JSON canonique. */
+  function canonicalBlockV2(b) {
+    if (!isObj(b)) throw new Error('Bloc invalide.');
+    const payload = {};
+    Object.keys(b).forEach(function (k) {
+      if (k !== 'hash' && k !== 'hashVersion' && b[k] !== undefined) payload[k] = b[k];
+    });
+    payload.hashVersion = HASH_VERSION_CANONICAL;
+    return canonicalJSON(payload);
+  }
+
+  /* Choix de la règle de hachage : un bloc v2 porte hashVersion: 2 ; sinon il est traité comme un bloc v1 hérité. */
+  function canonicalBlock(b) {
+    return b && b.hashVersion === HASH_VERSION_CANONICAL ? canonicalBlockV2(b) : canonicalBlockV1(b);
+  }
+
+  async function hashBlock(b) {
+    return sha256Hex(canonicalBlock(b));
+  }
+
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
+
+  function normalizeProfile(raw) {
+    if (!isObj(raw)) fail('Profil local manquant ou invalide.');
+    if (typeof raw.id !== 'string' || !PROFILE_ID.test(raw.id)) fail('Identifiant de profil local invalide.');
+    if (!isIso(raw.createdAt)) fail('Date de création du profil local invalide.');
+    return { id: raw.id, createdAt: raw.createdAt };
+  }
+
+  function createProfile(now) {
+    const c = globalThis.crypto;
+    if (!c || typeof c.getRandomValues !== 'function') {
+      throw new Error('Génération aléatoire indisponible (crypto.getRandomValues).');
+    }
+    const bytes = new Uint8Array(16);
+    c.getRandomValues(bytes);
+    return { id: 'kc_' + bytesToHex(bytes), createdAt: toIso(now) };
+  }
+
+  function validateEntryStructure(b, index) {
+    const where = Number.isInteger(b.seq) && b.seq >= 1 ? 'bloc #' + b.seq : 'bloc à l’index ' + (index + 1);
+    const base = { index: index, seq: Number.isInteger(b.seq) ? b.seq : null, type: 'entry' };
+    if (!Number.isInteger(b.seq) || b.seq < 1) fail('Numéro de bloc invalide.', base);
+    if (typeof b.prevHash !== 'string' || !HEX64.test(b.prevHash)) fail(where + ' : prevHash doit être un hash hexadécimal minuscule de 64 caractères.', base);
+    if (!isIso(b.timestamp)) fail(where + ' : horodatage invalide (format ISO attendu).', base);
+    if (typeof b.author !== 'string' || !PROFILE_ID.test(b.author)) fail(where + ' : auteur invalide.', base);
+    if (typeof b.title !== 'string' || b.title.trim().length === 0 || b.title.length > MAX_TITLE) fail(where + ' : titre manquant ou trop long (' + MAX_TITLE + ' caractères max).', base);
+    if (typeof b.field !== 'string' || !Object.prototype.hasOwnProperty.call(FIELDS, b.field)) fail(where + ' : domaine inconnu.', base);
+    if (typeof b.content !== 'string' || b.content.trim().length === 0 || b.content.length > MAX_CONTENT) fail(where + ' : contenu manquant ou trop long (' + MAX_CONTENT + ' caractères max).', base);
+    if (!Array.isArray(b.tags) || b.tags.length > MAX_TAGS || b.tags.some(function (t) { return typeof t !== 'string' || t.length === 0 || t.length > MAX_TAG_LEN; })) {
+      fail(where + ' : tags invalides (' + MAX_TAGS + ' max, ' + MAX_TAG_LEN + ' caractères max chacun).', base);
+    }
+    if (typeof b.expert !== 'boolean') fail(where + ' : déclaration d’expertise invalide.', base);
+    if (!(b.revisionOf === null || (Number.isInteger(b.revisionOf) && b.revisionOf >= 1))) fail(where + ' : référence de révision invalide.', base);
+    if (typeof b.hash !== 'string' || !HEX64.test(b.hash)) fail(where + ' : hash absent ou invalide.', base);
+  }
+
+  function validateVoteStructure(b, index) {
+    const where = Number.isInteger(b.seq) && b.seq >= 1 ? 'bloc #' + b.seq : 'bloc à l’index ' + (index + 1);
+    const base = { index: index, seq: Number.isInteger(b.seq) ? b.seq : null, type: 'vote' };
+    if (!Number.isInteger(b.seq) || b.seq < 1) fail('Numéro de bloc invalide.', base);
+    if (typeof b.prevHash !== 'string' || !HEX64.test(b.prevHash)) fail(where + ' : prevHash doit être un hash hexadécimal minuscule de 64 caractères.', base);
+    if (!isIso(b.timestamp)) fail(where + ' : horodatage invalide (format ISO attendu).', base);
+    if (typeof b.validator !== 'string' || !PROFILE_ID.test(b.validator)) fail(where + ' : validateur invalide.', base);
+    if (!Number.isInteger(b.target) || b.target < 1) fail(where + ' : contribution ciblée invalide.', base);
+    if (b.vote !== 'approve' && b.vote !== 'reject') fail(where + ' : type de vote inconnu.', base);
+    if (typeof b.note !== 'string' || b.note.length > MAX_NOTE) fail(where + ' : note de vote invalide (' + MAX_NOTE + ' caractères max).', base);
+    if (typeof b.hash !== 'string' || !HEX64.test(b.hash)) fail(where + ' : hash absent ou invalide.', base);
+  }
+
+  /* Format de hachage déclaré par un bloc : absent = hérité v1, 1 = hérité v1 explicite, 2 = canonique v2. */
+  function hashVersionOf(raw, index) {
+    if (!isObj(raw) || raw.hashVersion === undefined) return HASH_VERSION_LEGACY;
+    if (raw.hashVersion === HASH_VERSION_LEGACY || raw.hashVersion === HASH_VERSION_CANONICAL) return raw.hashVersion;
+    fail('Bloc à l’index ' + (index + 1) + ' : format de hachage inconnu (hashVersion = ' + JSON.stringify(raw.hashVersion) + ' ; attendu : 1 ou 2).', {
+      index: index, seq: Number.isInteger(raw.seq) ? raw.seq : null, type: raw.type || null, code: 'hashVersion'
+    });
+  }
+
+  function sanitizeBlock(raw, index) {
+    if (!isObj(raw)) fail('Bloc à l’index ' + (index + 1) + ' : objet attendu.', { index: index });
+    const hv = hashVersionOf(raw, index);
+    if (raw.type === 'entry') {
+      validateEntryStructure(raw, index);
+      const clean = {
+        type: 'entry', seq: raw.seq, prevHash: raw.prevHash, timestamp: raw.timestamp,
+        author: raw.author, title: raw.title, field: raw.field, content: raw.content,
+        tags: raw.tags.slice(), expert: raw.expert, revisionOf: raw.revisionOf
+      };
+      if (hv === HASH_VERSION_CANONICAL) clean.hashVersion = HASH_VERSION_CANONICAL;
+      clean.hash = raw.hash;
+      return clean;
+    }
+    if (raw.type === 'vote') {
+      validateVoteStructure(raw, index);
+      const clean = {
+        type: 'vote', seq: raw.seq, prevHash: raw.prevHash, timestamp: raw.timestamp,
+        validator: raw.validator, target: raw.target, vote: raw.vote, note: raw.note
+      };
+      if (hv === HASH_VERSION_CANONICAL) clean.hashVersion = HASH_VERSION_CANONICAL;
+      clean.hash = raw.hash;
+      return clean;
+    }
+    fail('Bloc à l’index ' + (index + 1) + ' : type inconnu (attendu : entry ou vote).', { index: index, type: raw.type || null });
+  }
+
+  /* Vérification de forme (sans recalcul de hash) : utilisée au chargement et avant ajout. */
+  function checkDataShape(raw) {
+    try {
+      if (!isObj(raw)) fail('Racine JSON invalide.');
+      if (raw.format !== FORMAT) fail('Format inattendu (attendu : "' + FORMAT + '").');
+      if (raw.version !== VERSION && raw.version !== LEGACY_VERSION) fail('Version non prise en charge (' + String(raw.version) + ' ; attendu : ' + VERSION + ' ou ' + LEGACY_VERSION + ').');
+      const profile = normalizeProfile(raw.profile);
+      if (!Array.isArray(raw.blocks)) fail('Liste des blocs manquante.');
+      const blocks = [];
+      for (let i = 0; i < raw.blocks.length; i++) {
+        const b = raw.blocks[i];
+        if (raw.version === LEGACY_VERSION && isObj(b) && b.hashVersion !== undefined) {
+          fail('Bloc à l’index ' + (i + 1) + ' : format de hachage v2 déclaré dans une sauvegarde de version 1.', {
+            index: i, seq: Number.isInteger(b.seq) ? b.seq : null, type: b.type || null, code: 'version'
+          });
+        }
+        blocks.push(sanitizeBlock(b, i));
+      }
+      /* Les données sont toujours ramenées au format courant ; les blocs v1 gardent leurs champs et leur hash tels quels. */
+      return { ok: true, data: { format: FORMAT, version: VERSION, profile: profile, blocks: blocks }, sourceVersion: raw.version };
+    } catch (e) {
+      return {
+        ok: false,
+        error: e && e.message ? e.message : String(e),
+        seq: e instanceof ChainError ? e.seq : null,
+        index: e instanceof ChainError ? e.index : null
+      };
+    }
+  }
+
+  /* État dérivé : statuts, votes, remplacements. Lève ChainError si les règles ne sont pas respectées. */
+  function deriveState(blocks) {
+    if (!Array.isArray(blocks)) throw new Error('Liste de blocs invalide.');
+    const entriesById = new Map();
+    const entries = [];
+    const votes = [];
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      const info = { index: i, seq: b && b.seq, type: b && b.type };
+      if (!b || typeof b !== 'object') fail('Bloc à l’index ' + (i + 1) + ' invalide.', info);
+      if (b.type === 'entry') {
+        if (entriesById.has(b.seq)) fail('bloc #' + b.seq + ' : numéro déjà utilisé.', info);
+        if (b.revisionOf !== null) {
+          const target = entriesById.get(b.revisionOf);
+          if (!target) fail('bloc #' + b.seq + ' : révision d’une contribution inexistante (#' + b.revisionOf + ').', Object.assign({}, info, { code: 'revision' }));
+          if (target.status !== 'revision') fail('bloc #' + b.seq + ' : la contribution #' + b.revisionOf + ' n’est pas en révision.', Object.assign({}, info, { code: 'revision' }));
+          if (target.replacedBy !== null) fail('bloc #' + b.seq + ' : la contribution #' + b.revisionOf + ' a déjà été révisée par la contribution #' + target.replacedBy + '.', Object.assign({}, info, { code: 'revision' }));
+          target.replacedBy = b.seq;
+        }
+        const entry = {
+          id: b.seq, type: 'entry', seq: b.seq, prevHash: b.prevHash, hash: b.hash,
+          hashVersion: b.hashVersion === HASH_VERSION_CANONICAL ? HASH_VERSION_CANONICAL : HASH_VERSION_LEGACY,
+          timestamp: b.timestamp, author: b.author, title: b.title, field: b.field,
+          content: b.content, tags: b.tags.slice(), expert: b.expert, revisionOf: b.revisionOf,
+          status: 'pending', approvals: 0, rejections: 0, votes: [], replacedBy: null
+        };
+        entriesById.set(b.seq, entry);
+        entries.push(entry);
+      } else if (b.type === 'vote') {
+        const target = entriesById.get(b.target);
+        if (!target) fail('bloc #' + b.seq + ' : vote sur une contribution inexistante (#' + b.target + ').', Object.assign({}, info, { code: 'target' }));
+        if (target.status !== 'pending') {
+          const label = target.status === 'verified' ? 'vérifiée' : 'en révision';
+          fail('bloc #' + b.seq + ' : vote impossible, la contribution #' + target.id + ' est déjà ' + label + '.', Object.assign({}, info, { code: 'closed' }));
+        }
+        const record = { seq: b.seq, target: b.target, vote: b.vote, note: b.note, timestamp: b.timestamp, validator: b.validator };
+        target.votes.push(record);
+        votes.push(record);
+        if (b.vote === 'approve') {
+          target.approvals += 1;
+          if (target.approvals >= REQUIRED_APPROVALS) target.status = 'verified';
+        } else {
+          target.rejections += 1;
+          target.status = 'revision';
+        }
+      } else {
+        fail('bloc #' + String(b.seq) + ' : type de bloc inconnu.', Object.assign({}, info, { code: 'type' }));
+      }
+    }
+    return { entries: entries, votes: votes, entriesById: entriesById };
+  }
+
+  /* Vérification complète : structure, numérotation, chaînage, hachage SHA-256, règles métier. */
+  async function verifyChain(blocks) {
+    const checkedAt = new Date().toISOString();
+    try {
+      if (!Array.isArray(blocks)) fail('Liste des blocs invalide.');
+      const normalized = [];
+      let prev = ZERO_HASH;
+      let v2Count = 0;
+      let legacyCount = 0;
+      for (let i = 0; i < blocks.length; i++) {
+        const raw = blocks[i];
+        if (!isObj(raw)) fail('Bloc à l’index ' + (i + 1) + ' : objet attendu.', { index: i });
+        const expectedSeq = i + 1;
+        if (raw.seq !== expectedSeq) {
+          fail('Numérotation incohérente : le bloc à l’index ' + (i + 1) + ' devrait porter le n° ' + expectedSeq + ' (trouvé : ' + JSON.stringify(raw.seq) + ').', {
+            index: i, seq: Number.isInteger(raw.seq) ? raw.seq : null, type: raw.type || null, code: 'seq'
+          });
+        }
+        const clean = sanitizeBlock(raw, i);
+        if (clean.prevHash !== prev) {
+          fail('Chaînage rompu au bloc #' + clean.seq + ' : son prevHash ne correspond pas au hash du bloc précédent.', {
+            index: i, seq: clean.seq, type: clean.type, code: 'link'
+          });
+        }
+        const formatLabel = clean.hashVersion === HASH_VERSION_CANONICAL ? 'JSON canonique v2' : 'méthode héritée v1';
+        const expectedHash = await hashBlock(clean);
+        if (expectedHash !== clean.hash) {
+          fail('Hash invalide au bloc #' + clean.seq + ' (' + (clean.type === 'entry' ? 'contribution' : 'vote') + ', recalculé en ' + formatLabel + ') : le contenu ne correspond plus à son empreinte SHA-256.', {
+            index: i, seq: clean.seq, type: clean.type, code: 'hash'
+          });
+        }
+        if (clean.hashVersion === HASH_VERSION_CANONICAL) v2Count++; else legacyCount++;
+        normalized.push(clean);
+        prev = clean.hash;
+      }
+      const derived = deriveState(normalized);
+      return {
+        valid: true, blocks: normalized.length, blocksChecked: normalized.length,
+        v2Blocks: v2Count, legacyBlocks: legacyCount,
+        entryCount: derived.entries.length, voteCount: derived.votes.length,
+        entries: derived.entries, votes: derived.votes, entriesById: derived.entriesById,
+        lastHash: prev, checkedAt: checkedAt, normalizedBlocks: normalized
+      };
+    } catch (e) {
+      const info = e instanceof ChainError ? e : null;
+      return {
+        valid: false,
+        blocks: Array.isArray(blocks) ? blocks.length : 0,
+        error: {
+          message: e && e.message ? e.message : String(e),
+          seq: info ? info.seq : null,
+          index: info ? info.index : null,
+          type: info ? info.type : null,
+          code: info ? info.code : 'error'
+        },
+        checkedAt: checkedAt
+      };
+    }
+  }
+
+  function createEmptyData(now) {
+    return { format: FORMAT, version: VERSION, profile: createProfile(now), blocks: [] };
+  }
+
+  function prepareEntryInput(input) {
+    if (!isObj(input)) throw new Error('Contribution invalide.');
+    const title = typeof input.title === 'string' ? input.title.replace(/\s+/g, ' ').trim() : '';
+    if (!title) throw new Error('Le titre est obligatoire.');
+    if (title.length > MAX_TITLE) throw new Error('Le titre dépasse ' + MAX_TITLE + ' caractères.');
+    const field = input.field;
+    if (typeof field !== 'string' || !Object.prototype.hasOwnProperty.call(FIELDS, field)) throw new Error('Choisissez un domaine.');
+    const content = typeof input.content === 'string' ? input.content.replace(/\r\n?/g, '\n').trim() : '';
+    if (!content) throw new Error('Le contenu est obligatoire.');
+    if (content.length > MAX_CONTENT) throw new Error('Le contenu dépasse ' + MAX_CONTENT + ' caractères.');
+    let rawTags;
+    if (typeof input.tags === 'string') rawTags = input.tags.split(',');
+    else if (Array.isArray(input.tags)) rawTags = input.tags;
+    else if (input.tags === undefined || input.tags === null) rawTags = [];
+    else throw new Error('Tags invalides.');
+    const tags = [];
+    const seen = new Set();
+    for (let i = 0; i < rawTags.length; i++) {
+      if (typeof rawTags[i] !== 'string') throw new Error('Tags invalides.');
+      const t = rawTags[i].replace(/\s+/g, ' ').trim().replace(/^#+/, '').trim();
+      if (!t) continue;
+      if (t.length > MAX_TAG_LEN) throw new Error('Chaque tag est limité à ' + MAX_TAG_LEN + ' caractères.');
+      const key = t.toLocaleLowerCase('fr-FR');
+      if (!seen.has(key)) { seen.add(key); tags.push(t); }
+    }
+    if (tags.length > MAX_TAGS) throw new Error('Maximum ' + MAX_TAGS + ' tags.');
+    const expert = Boolean(input.expert);
+    let revisionOf = null;
+    if (input.revisionOf !== undefined && input.revisionOf !== null) {
+      if (!Number.isInteger(input.revisionOf) || input.revisionOf < 1) throw new Error('Référence de révision invalide.');
+      revisionOf = input.revisionOf;
+    }
+    return { title: title, field: field, content: content, tags: tags, expert: expert, revisionOf: revisionOf };
+  }
+
+  async function appendEntry(data, input, now) {
+    const shaped = checkDataShape(data);
+    if (!shaped.ok) throw new Error('Données locales invalides : ' + shaped.error);
+    const clean = prepareEntryInput(input);
+    const blocks = shaped.data.blocks;
+    if (clean.revisionOf !== null) {
+      const derived = deriveState(blocks);
+      const target = derived.entriesById.get(clean.revisionOf);
+      if (!target) throw new Error('La contribution #' + clean.revisionOf + ' n’existe pas.');
+      if (target.status !== 'revision') throw new Error('La contribution #' + clean.revisionOf + ' n’est pas en révision.');
+      if (target.replacedBy !== null) throw new Error('La contribution #' + clean.revisionOf + ' a déjà été révisée par la contribution #' + target.replacedBy + '.');
+    }
+    const last = blocks.length ? blocks[blocks.length - 1] : null;
+    const block = {
+      type: 'entry', hashVersion: HASH_VERSION_CANONICAL, seq: blocks.length + 1, prevHash: last ? last.hash : ZERO_HASH,
+      timestamp: toIso(now), author: shaped.data.profile.id,
+      title: clean.title, field: clean.field, content: clean.content,
+      tags: clean.tags, expert: clean.expert, revisionOf: clean.revisionOf
+    };
+    const hash = await hashBlock(block);
+    const fullBlock = Object.assign({}, block, { hash: hash });
+    const newData = {
+      format: FORMAT, version: VERSION,
+      profile: { id: shaped.data.profile.id, createdAt: shaped.data.profile.createdAt },
+      blocks: blocks.concat([fullBlock])
+    };
+    return { data: newData, block: fullBlock };
+  }
+
+  async function appendVote(data, targetId, vote, note, now) {
+    const shaped = checkDataShape(data);
+    if (!shaped.ok) throw new Error('Données locales invalides : ' + shaped.error);
+    if (!Number.isInteger(targetId) || targetId < 1) throw new Error('Contribution ciblée invalide.');
+    if (vote !== 'approve' && vote !== 'reject') throw new Error('Vote invalide.');
+    if (note === undefined || note === null) note = '';
+    if (typeof note !== 'string') throw new Error('Note de vote invalide.');
+    note = note.replace(/\r\n?/g, '\n').trim();
+    if (note.length > MAX_NOTE) throw new Error('La note dépasse ' + MAX_NOTE + ' caractères.');
+    const blocks = shaped.data.blocks;
+    const derived = deriveState(blocks);
+    const target = derived.entriesById.get(targetId);
+    if (!target) throw new Error('La contribution #' + targetId + ' n’existe pas.');
+    if (target.status !== 'pending') {
+      if (target.status === 'verified') throw new Error('La contribution #' + targetId + ' est déjà vérifiée : aucun vote supplémentaire n’est possible.');
+      throw new Error('La contribution #' + targetId + ' est en révision : les votes sont fermés jusqu’à resoumission.');
+    }
+    const last = blocks.length ? blocks[blocks.length - 1] : null;
+    const block = {
+      type: 'vote', hashVersion: HASH_VERSION_CANONICAL, seq: blocks.length + 1, prevHash: last ? last.hash : ZERO_HASH,
+      timestamp: toIso(now), validator: shaped.data.profile.id,
+      target: targetId, vote: vote, note: note
+    };
+    const hash = await hashBlock(block);
+    const fullBlock = Object.assign({}, block, { hash: hash });
+    const newData = {
+      format: FORMAT, version: VERSION,
+      profile: { id: shaped.data.profile.id, createdAt: shaped.data.profile.createdAt },
+      blocks: blocks.concat([fullBlock])
+    };
+    return { data: newData, block: fullBlock };
+  }
+
+  function serializeExport(data, now) {
+    const shaped = checkDataShape(data);
+    if (!shaped.ok) throw new Error('Export impossible : ' + shaped.error);
+    const payload = {
+      format: FORMAT, version: VERSION, exportedAt: toIso(now),
+      profile: { id: shaped.data.profile.id, createdAt: shaped.data.profile.createdAt },
+      blocks: shaped.data.blocks
+    };
+    return JSON.stringify(payload, null, 2);
+  }
+
+  async function importFromJSON(text) {
+    if (typeof text !== 'string') return { ok: false, error: 'Contenu vide.' };
+    if (text.length > 5000000) return { ok: false, error: 'Fichier trop volumineux (5 Mo maximum).' };
+    let raw;
+    try {
+      raw = JSON.parse(text);
+    } catch (e) {
+      return { ok: false, error: 'JSON illisible : ' + e.message };
+    }
+    const shaped = checkDataShape(raw);
+    if (!shaped.ok) return { ok: false, error: shaped.error };
+    let exportedAt = null;
+    if (raw.exportedAt !== undefined) {
+      if (!isIso(raw.exportedAt)) return { ok: false, error: 'Date d’export (exportedAt) invalide.' };
+      exportedAt = raw.exportedAt;
+    }
+    const verified = await verifyChain(shaped.data.blocks);
+    if (!verified.valid) {
+      return { ok: false, error: verified.error.message, seq: verified.error.seq, index: verified.error.index, code: verified.error.code };
+    }
+    const data = {
+      format: FORMAT, version: VERSION, profile: shaped.data.profile,
+      blocks: verified.normalizedBlocks
+    };
+    const pending = verified.entries.filter(function (e) { return e.status === 'pending'; }).length;
+    const verifiedCount = verified.entries.filter(function (e) { return e.status === 'verified'; }).length;
+    const revision = verified.entries.filter(function (e) { return e.status === 'revision'; }).length;
+    return {
+      ok: true, data: data, exportedAt: exportedAt, sourceVersion: shaped.sourceVersion,
+      summary: {
+        blocks: data.blocks.length, entries: verified.entries.length, verified: verifiedCount, pending: pending, revision: revision,
+        v2Blocks: verified.v2Blocks || 0, legacyBlocks: verified.legacyBlocks || 0
+      }
+    };
+  }
+
+
+  /* Export Markdown lisible (v2) : ordre chronologique (numéro de bloc croissant).
+     options.entryId limite l'export à une seule contribution ; options.now fixe la date d'export. */
+  function formatFrDate(iso) {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso || '—');
+    try {
+      return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(d);
+    } catch (e) {
+      return iso;
+    }
+  }
+
+  function oneLine(s) {
+    return String(s === null || s === undefined ? '' : s).replace(/\s+/g, ' ').trim();
+  }
+
+  function statusLabel(e) {
+    if (e.status === 'verified') return 'Vérifié';
+    if (e.status === 'revision') return 'En révision';
+    return 'En attente (' + e.approvals + '/' + REQUIRED_APPROVALS + ' validations)';
+  }
+
+  function entryToMarkdown(e) {
+    const lines = [];
+    lines.push('## #' + e.id + ' · ' + oneLine(e.title));
+    lines.push('');
+    lines.push('- **Statut :** ' + statusLabel(e) + (e.replacedBy ? ' · remplacée par #' + e.replacedBy : ''));
+    lines.push('- **Date :** ' + formatFrDate(e.timestamp) + ' (`' + e.timestamp + '`)');
+    lines.push('- **Domaine :** ' + (FIELDS[e.field] || e.field));
+    lines.push('- **Tags :** ' + (e.tags.length ? e.tags.map(oneLine).join(', ') : '—'));
+    lines.push('- **Déclaration de connaissances :** ' + (e.expert ? 'oui' : 'non'));
+    if (e.revisionOf !== null && e.revisionOf !== undefined) lines.push('- **Révision de :** #' + e.revisionOf);
+    let reject = null;
+    for (let i = e.votes.length - 1; i >= 0; i--) if (e.votes[i].vote === 'reject') { reject = e.votes[i]; break; }
+    if (reject && e.status !== 'verified') lines.push('- **Motif du rejet :** ' + (reject.note ? oneLine(reject.note) : 'aucun motif indiqué'));
+    lines.push('- **Format du hash :** ' + (e.hashVersion === HASH_VERSION_CANONICAL ? 'JSON canonique v2 (clés triées)' : 'hérité v1 (conservé tel quel)'));
+    lines.push('- **Hash SHA-256 :** `' + e.hash + '`');
+    lines.push('- **Bloc :** #' + e.seq + ' · prevHash `' + e.prevHash + '`');
+    lines.push('');
+    lines.push(e.content);
+    lines.push('');
+    lines.push('---');
+    lines.push('');
+    return lines.join('\n');
+  }
+
+  function exportMarkdown(data, options) {
+    options = options || {};
+    const shaped = checkDataShape(data);
+    if (!shaped.ok) throw new Error('Export Markdown impossible : ' + shaped.error);
+    const derived = deriveState(shaped.data.blocks);
+    const nowIso = toIso(options.now);
+    let entries = derived.entries.slice().sort(function (a, b) { return a.id - b.id; });
+    let single = null;
+    if (options.entryId !== undefined && options.entryId !== null) {
+      single = derived.entriesById.get(options.entryId);
+      if (!single) throw new Error('Contribution #' + options.entryId + ' introuvable.');
+      entries = [single];
+    }
+    const verifiedCount = entries.filter(function (e) { return e.status === 'verified'; }).length;
+    const pendingCount = entries.filter(function (e) { return e.status === 'pending'; }).length;
+    const revisionCount = entries.filter(function (e) { return e.status === 'revision'; }).length;
+    const lastBlock = shaped.data.blocks.length ? shaped.data.blocks[shaped.data.blocks.length - 1] : null;
+    const lines = [];
+    lines.push(single ? '# KnowledgeChain — Contribution #' + single.id : '# KnowledgeChain — Carnet de connaissances');
+    lines.push('');
+    lines.push('- **Export :** ' + formatFrDate(nowIso));
+    lines.push('- **Profil local :** `' + shaped.data.profile.id + '`');
+    lines.push('- **Contenu :** ' + plural(entries.length, 'contribution', 'contributions') + ' — ' + verifiedCount + ' vérifiée' + (verifiedCount === 1 ? '' : 's') + ', ' + pendingCount + ' en attente, ' + revisionCount + ' en révision' + (single ? '' : ' · ' + plural(shaped.data.blocks.length, 'bloc chaîné', 'blocs chaînés')));
+    lines.push('- **Dernier hash de la chaîne :** ' + (lastBlock ? '`' + lastBlock.hash + '`' : '— (chaîne vide)'));
+    lines.push('');
+    if (entries.length === 0) {
+      lines.push('_Aucune contribution enregistrée._');
+      lines.push('');
+      return lines.join('\n');
+    }
+    lines.push('> Ordre chronologique, du plus ancien au plus récent. Le statut est recalculé depuis les votes enregistrés.');
+    lines.push('');
+    lines.push('---');
+    lines.push('');
+    for (let i = 0; i < entries.length; i++) lines.push(entryToMarkdown(entries[i]));
+    return lines.join('\n');
+  }
+
+  const api = Object.freeze({
+    FORMAT: FORMAT, VERSION: VERSION, LEGACY_VERSION: LEGACY_VERSION, ZERO_HASH: ZERO_HASH, REQUIRED_APPROVALS: REQUIRED_APPROVALS,
+    HASH_VERSION_LEGACY: HASH_VERSION_LEGACY, HASH_VERSION_CANONICAL: HASH_VERSION_CANONICAL,
+    FIELDS: FIELDS, FIELD_KEYS: FIELD_KEYS,
+    MAX_TITLE: MAX_TITLE, MAX_CONTENT: MAX_CONTENT, MAX_TAGS: MAX_TAGS, MAX_TAG_LEN: MAX_TAG_LEN, MAX_NOTE: MAX_NOTE,
+    sha256Hex: sha256Hex, hashBlock: hashBlock, canonicalJSON: canonicalJSON,
+    canonicalBlock: canonicalBlock, canonicalBlockV1: canonicalBlockV1, canonicalBlockV2: canonicalBlockV2,
+    createProfile: createProfile, createEmptyData: createEmptyData,
+    checkDataShape: checkDataShape, deriveState: deriveState, verifyChain: verifyChain,
+    prepareEntryInput: prepareEntryInput, appendEntry: appendEntry, appendVote: appendVote,
+    serializeExport: serializeExport, importFromJSON: importFromJSON, isIso: isIso,
+    exportMarkdown: exportMarkdown, formatFrDate: formatFrDate
+  });
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (typeof window !== 'undefined') window.KnowledgeChainCore = api;
+  return api;
+})();
+
+</script>
+<script>
+/* KnowledgeChain — interface (aucune dépendance externe) */
+(function () {
+  'use strict';
+
+  const KC = window.KnowledgeChainCore;
+  const STORAGE_KEY = 'knowledgechain.v1';
+  const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const FIELD_LABELS = KC ? KC.FIELDS : {};
+  let dateFormatter = null;
+  try {
+    dateFormatter = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  } catch (e) { dateFormatter = null; }
+
+  const app = {
+    data: null,
+    derivedCache: null,
+    view: 'feed',
+    search: '',
+    filterField: '',
+    revisionTarget: null,
+    lastVerification: { status: 'checking' },
+    storageError: null,
+    loadWarning: null,
+    envWarning: null,
+    busy: false,
+    pendingImportText: null,
+    verificationSeq: 0,
+    modalReturnFocus: null,
+    toastTimer: null,
+    fatalError: null
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(v) {
+    return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, function (ch) { return ESC_MAP[ch]; });
+  }
+  function norm(s) {
+    return String(s === null || s === undefined ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return 'date inconnue';
+    if (dateFormatter) { try { return dateFormatter.format(d); } catch (e) { /* fallback */ } }
+    return d.toLocaleString('fr-FR');
+  }
+  function shortHash(h) {
+    if (typeof h !== 'string') return '—';
+    if (h.length <= 22) return h;
+    return h.slice(0, 10) + '…' + h.slice(-6);
+  }
+  function errorMessage(err) {
+    if (err && typeof err.message === 'string' && err.message) return err.message;
+    if (typeof err === 'string' && err) return err;
+    return 'Anomalie inconnue pendant la vérification.';
+  }
+  function environmentWarning() {
+    const p = location.protocol;
+    if (p !== 'file:' && p !== 'http:' && p !== 'https:') {
+      return 'Cette page n’est pas ouverte depuis une adresse fichier (file://). Le stockage local et Web Crypto peuvent être bloqués selon le lecteur. Ouvrez knowledgechain.html directement dans Chrome.';
+    }
+    if (!window.isSecureContext) {
+      return 'Ce contexte n’est pas considéré comme sécurisé par Chrome : le hachage Web Crypto peut être bloqué. Ouvrez le fichier directement dans Chrome (file://).';
+    }
+    return null;
+  }
+
+  function readStoredData() {
+    let raw;
+    try { raw = window.localStorage.getItem(STORAGE_KEY); }
+    catch (e) {
+      app.storageError = 'Stockage local inaccessible dans ce navigateur. Les données resteront en mémoire et seront perdues à la fermeture. Exportez une sauvegarde JSON avant de fermer.';
+      return KC.createEmptyData();
+    }
+    if (raw === null) return KC.createEmptyData();
+    let parsed;
+    try { parsed = JSON.parse(raw); }
+    catch (e) {
+      app.loadWarning = 'Les données locales enregistrées sont illisibles (JSON corrompu). Une base vide a été ouverte.';
+      return KC.createEmptyData();
+    }
+    const shaped = KC.checkDataShape(parsed);
+    if (!shaped.ok) {
+      app.loadWarning = 'Les données locales enregistrées sont incompatibles : ' + shaped.error + ' Une base vide a été ouverte.';
+      return KC.createEmptyData();
+    }
+    return shaped.data;
+  }
+
+  function persist(data) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      app.storageError = null;
+      return true;
+    } catch (e) {
+      let why = '';
+      if (e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22)) why = ' (espace de stockage plein)';
+      else if (e && e.name === 'SecurityError') why = ' (stockage bloqué par le navigateur)';
+      app.storageError = 'Sauvegarde locale impossible' + why + '. Les modifications restent en mémoire mais seront perdues à la fermeture. Exportez une sauvegarde JSON.';
+      return false;
+    }
+  }
+
+  function getDerived() {
+    if (app.derivedCache && app.derivedCache.blocks === app.data.blocks) return app.derivedCache;
+    let cache;
+    try {
+      cache = { blocks: app.data.blocks, value: KC.deriveState(app.data.blocks), error: null };
+    } catch (e) {
+      cache = {
+        blocks: app.data.blocks,
+        value: { entries: [], votes: [], entriesById: new Map() },
+        error: e
+      };
+    }
+    app.derivedCache = cache;
+    return cache;
+  }
+
+  function commitData(newData) {
+    app.data = newData;
+    app.derivedCache = null;
+    app.lastVerification = { status: 'checking' };
+    const saved = persist(newData);
+    renderAll();
+    return saved;
+  }
+
+  function renderBanners() {
+    const items = [];
+    if (app.fatalError) items.push({ kind: 'danger', text: app.fatalError });
+    if (app.envWarning) items.push({ kind: 'warning', text: app.envWarning });
+    if (app.loadWarning) items.push({ kind: 'warning', text: app.loadWarning });
+    if (app.storageError) items.push({ kind: 'danger', text: app.storageError });
+    if (app.lastVerification && app.lastVerification.status === 'invalid') {
+      items.push({ kind: 'danger', text: 'Chaîne invalide : ' + errorMessage(app.lastVerification.error) + ' Ouvrez l’onglet Intégrité pour le détail.' });
+    }
+    const host = $('banners');
+    if (!host) return;
+    host.innerHTML = items.map(function (it) {
+      return '<div class="alert alert-' + it.kind + '">' + esc(it.text) + '</div>';
+    }).join('');
+  }
+
+  function renderStats() {
+    if (!app.data) return;
+    const d = getDerived().value;
+    const verified = d.entries.filter(function (e) { return e.status === 'verified'; }).length;
+    $('statEntries').textContent = String(d.entries.length);
+    $('statVerified').textContent = String(verified);
+    $('statVotes').textContent = String(d.votes.length);
+    $('statBlocks').textContent = String(app.data.blocks.length);
+  }
+
+  function renderFeedSummary() {
+    const entries = getDerived().value.entries;
+    let text;
+    if (entries.length === 0) {
+      text = 'Aucune contribution archivée';
+    } else {
+      const verified = entries.filter(function (e) { return e.status === 'verified'; }).length;
+      const pending = entries.filter(function (e) { return e.status === 'pending'; }).length;
+      const revision = entries.filter(function (e) { return e.status === 'revision'; }).length;
+      const parts = [];
+      if (verified) parts.push(verified + (verified === 1 ? ' vérifiée' : ' vérifiées'));
+      if (pending) parts.push(pending + ' en attente');
+      if (revision) parts.push(revision + ' en révision');
+      text = plural(entries.length, 'contribution') + ' : ' + parts.join(', ');
+    }
+    $('feedSub').textContent = text;
+  }
+
+  function renderChainChip() {
+    const chip = $('chainChip');
+    if (!chip) return;
+    const v = app.lastVerification || { status: 'checking' };
+    const status = (v.status === 'valid' || v.status === 'invalid') ? v.status : 'checking';
+    let label, title;
+    if (status === 'valid') {
+      label = 'Chaîne valide';
+      const n = Number.isInteger(v.blocks) ? v.blocks : (app.data ? app.data.blocks.length : 0);
+      title = n === 0 ? 'Chaîne vide : aucun bloc à vérifier' : plural(n, 'bloc vérifié', 'blocs vérifiés');
+    } else if (status === 'invalid') {
+      label = 'Chaîne invalide';
+      title = errorMessage(v.error);
+    } else {
+      label = 'Vérification…';
+      title = 'Vérification en cours';
+    }
+    chip.className = 'status-chip status-' + status;
+    chip.title = title;
+    chip.innerHTML = (status === 'checking' ? '<span class="spinner" aria-hidden="true"></span>' : '<span class="chip-dot" aria-hidden="true"></span>') + '<span id="chainChipText"></span>';
+    const txt = $('chainChipText');
+    if (txt) txt.textContent = label;
+  }
+
+  function findReject(e) {
+    for (let i = e.votes.length - 1; i >= 0; i--) if (e.votes[i].vote === 'reject') return e.votes[i];
+    return null;
+  }
+
+  function statusBadgeHtml(e) {
+    if (e.status === 'verified') return '<span class="badge badge-verified">Vérifié</span>';
+    if (e.status === 'revision') return '<span class="badge badge-revision">' + (e.replacedBy ? 'En révision · remplacée' : 'En révision') + '</span>';
+    return '<span class="badge badge-pending">En attente · ' + e.approvals + '/' + KC.REQUIRED_APPROVALS + '</span>';
+  }
+
+  function entryCardHtml(e) {
+    const pct = Math.max(0, Math.min(100, Math.round((e.approvals / KC.REQUIRED_APPROVALS) * 100)));
+    const fieldLabel = FIELD_LABELS[e.field] || e.field;
+    const tags = e.tags.length
+      ? '<ul class="tags" aria-label="Tags">' + e.tags.map(function (t) { return '<li class="tag">' + esc(t) + '</li>'; }).join('') + '</ul>'
+      : '';
+    let notes = '';
+    if (e.status === 'revision') {
+      const reject = findReject(e);
+      const reason = reject ? (reject.note ? esc(reject.note) : 'aucun motif indiqué.') : 'statut calculé depuis les votes.';
+      notes += '<p class="reject-note"><strong>Motif du rejet :</strong> ' + reason + '</p>';
+    }
+    if (e.replacedBy) notes += '<p class="replaced-note">Remplacée par la contribution <strong>#' + e.replacedBy + '</strong>.</p>';
+
+    let actions = '';
+    if (e.status === 'pending') {
+      actions += '<button type="button" class="btn btn-small btn-approve" data-action="approve" data-id="' + e.id + '" aria-label="Valider la contribution ' + e.id + ' (validation locale ' + (e.approvals + 1) + ' sur ' + KC.REQUIRED_APPROVALS + ')">Valider</button>';
+      actions += '<button type="button" class="btn btn-small btn-danger-outline" data-action="reject" data-id="' + e.id + '" aria-label="Rejeter la contribution ' + e.id + '">Rejeter</button>';
+    } else if (e.status === 'revision' && !e.replacedBy) {
+      actions += '<button type="button" class="btn btn-small btn-outline" data-action="revise" data-id="' + e.id + '" aria-label="Réviser la contribution ' + e.id + '">Réviser</button>';
+    }
+    actions += '<button type="button" class="btn btn-small btn-ghost" data-action="detail" data-id="' + e.id + '" aria-label="Voir le détail de la contribution ' + e.id + '">Détails</button>';
+
+    return '<article class="entry-card status-' + esc(e.status) + '" data-entry-id="' + e.id + '">' +
+      '<div class="entry-top"><span class="badge badge-field">' + esc(fieldLabel) + '</span>' + statusBadgeHtml(e) +
+      (e.revisionOf ? '<span class="badge badge-revision">Révision de #' + e.revisionOf + '</span>' : '') + '</div>' +
+      '<h3 class="entry-title">' + esc(e.title) + '</h3>' +
+      '<p class="entry-meta">Contribution #' + e.id + ' · ' + esc(fmtDate(e.timestamp)) + (e.expert ? ' · Déclaration de connaissances : oui' : '') + '</p>' +
+      '<p class="entry-content">' + esc(e.content) + '</p>' + tags + notes +
+      '<div class="vote-box">' +
+        '<div class="vote-line"><span>Validations locales</span><strong>' + e.approvals + '/' + KC.REQUIRED_APPROVALS + '</strong></div>' +
+        '<div class="progress" role="img" aria-label="' + e.approvals + ' validation(s) sur ' + KC.REQUIRED_APPROVALS + '"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+      '</div>' +
+      '<div class="entry-hash" title="Hash SHA-256 complet : ' + esc(e.hash) + '">Bloc #' + e.id + (e.hashVersion === 1 ? ' · hérité v1' : '') + ' · SHA-256 <code>' + esc(shortHash(e.hash)) + '</code></div>' +
+      '<div class="entry-actions">' + actions + '</div>' +
+      '</article>';
+  }
+
+  function renderFeed() {
+    if (!app.data) return;
+    const host = $('entriesList');
+    if (!host) return;
+    const all = getDerived().value.entries;
+    if (all.length === 0) {
+      host.innerHTML = '<div class="empty"><h3>Aucun savoir archivé</h3>' +
+        '<p>La chaîne est vide. Rédigez une première contribution : elle deviendra le bloc #1, avec son empreinte SHA-256 réelle.</p>' +
+        '<button type="button" class="btn" data-action="new-entry">Rédiger une contribution</button></div>';
+      return;
+    }
+    const q = norm(app.search.trim());
+    const field = app.filterField;
+    const filtered = all.filter(function (e) {
+      if (field && e.field !== field) return false;
+      if (!q) return true;
+      const hay = norm([e.title, e.content, e.tags.join(' '), FIELD_LABELS[e.field] || ''].join(' '));
+      return hay.indexOf(q) !== -1;
+    }).sort(function (a, b) { return b.id - a.id; });
+
+    if (filtered.length === 0) {
+      host.innerHTML = '<div class="empty"><h3>Aucun résultat</h3>' +
+        '<p>Aucune contribution ne correspond à votre recherche ou au domaine choisi.</p>' +
+        '<button type="button" class="btn" data-action="clear-filters">Effacer la recherche et le filtre</button></div>';
+      return;
+    }
+    host.innerHTML = filtered.map(entryCardHtml).join('');
+  }
+
+  function renderProfile() {
+    if (!app.data) return;
+    const d = getDerived().value;
+    const verified = d.entries.filter(function (e) { return e.status === 'verified'; }).length;
+    const approvals = d.votes.filter(function (v) { return v.vote === 'approve'; }).length;
+    const rejects = d.votes.filter(function (v) { return v.vote === 'reject'; }).length;
+    $('profileId').textContent = app.data.profile.id;
+    $('profileCreated').textContent = 'Créé localement le ' + fmtDate(app.data.profile.createdAt) + ' · inclus dans les exports JSON.';
+    $('profEntries').textContent = String(d.entries.length);
+    $('profVerified').textContent = String(verified);
+    $('profApprovals').textContent = String(approvals);
+    $('profRejects').textContent = String(rejects);
+    const host = $('myEntries');
+    if (d.entries.length === 0) {
+      host.innerHTML = '<p class="empty-inline">Aucune contribution enregistrée pour l’instant.</p>';
+      return;
+    }
+    host.innerHTML = d.entries.slice().sort(function (a, b) { return b.id - a.id; }).map(function (e) {
+      const label = FIELD_LABELS[e.field] || e.field;
+      return '<div class="my-item"><div class="my-item-main">' +
+        '<p class="my-item-title">#' + e.id + ' · ' + esc(e.title) + '</p>' +
+        '<p class="my-item-meta">' + esc(fmtDate(e.timestamp)) + ' · ' + esc(label) + '</p>' +
+        '<div class="my-item-badge">' + statusBadgeHtml(e) + '</div>' +
+        '</div><button type="button" class="btn btn-small btn-ghost" data-action="detail" data-id="' + e.id + '" aria-label="Voir le détail de la contribution ' + e.id + '">Détails</button></div>';
+    }).join('');
+  }
+
+  function renderIntegrity() {
+    if (!app.data) return;
+    const v = app.lastVerification || { status: 'checking' };
+    const status = (v.status === 'valid' || v.status === 'invalid') ? v.status : 'checking';
+    const hero = $('integrityHero');
+    const icon = $('integrityIcon');
+    const title = $('integrityStatusTitle');
+    const detail = $('integrityStatusDetail');
+    const errBox = $('integrityErrorBox');
+    const meta = $('integrityMeta');
+    const verifyBtn = $('verifyNowBtn');
+    hero.className = 'integrity-hero is-' + status;
+    errBox.hidden = true;
+    errBox.textContent = '';
+    verifyBtn.disabled = status === 'checking';
+
+    if (status === 'valid') {
+      icon.textContent = '✓';
+      title.textContent = 'Chaîne valide';
+      const nb = Number.isInteger(v.blocks) ? v.blocks : app.data.blocks.length;
+      const ne = Number.isInteger(v.entryCount) ? v.entryCount : getDerived().value.entries.length;
+      const nv = Number.isInteger(v.voteCount) ? v.voteCount : getDerived().value.votes.length;
+      if (nb === 0) {
+        detail.textContent = 'Aucun bloc enregistré : la chaîne vide est valide.';
+      } else {
+        detail.textContent = plural(nb, 'bloc vérifié', 'blocs vérifiés') + ' — ' + plural(ne, 'entrée', 'entrées') + ' et ' + plural(nv, 'vote', 'votes') + ' : chaque hash SHA-256 et chaque lien prevHash sont corrects.';
+      }
+      const v2 = Number.isInteger(v.v2Blocks) ? v.v2Blocks : 0;
+      const legacy = Number.isInteger(v.legacyBlocks) ? v.legacyBlocks : 0;
+      meta.innerHTML = 'Dernière vérification : ' + esc(fmtDate(v.checkedAt)) + '<br>' +
+        'Blocs vérifiés : ' + nb + ' · entrées : ' + ne + ' · votes : ' + nv + '<br>' +
+        'Format des hashes recalculés : ' + v2 + ' en JSON canonique v2, ' + legacy + ' en hérité v1' +
+        (legacy > 0 ? '<br>Les ' + plural(legacy, 'bloc hérité v1 est vérifié', 'blocs hérités v1 sont vérifiés') + ' avec l’ancienne règle (ordre de champs fixe) : leur hash d’origine est conservé.' : '') +
+        '<br>Dernier hash : ' + (nb > 0 ? '<span class="hash-full">' + esc(v.lastHash) + '</span>' : '— (chaîne vide)');
+    } else if (status === 'invalid') {
+      icon.textContent = '!';
+      title.textContent = 'Chaîne invalide';
+      const err = v.error || {};
+      const where = Number.isInteger(err.seq) ? 'Première entrée corrompue : bloc #' + err.seq + ' (' + (err.type === 'vote' ? 'vote' : 'contribution') + ')' : 'Première anomalie détectée';
+      detail.textContent = where + ' — la chaîne ne peut pas être tenue pour fiable à partir de ce bloc.';
+      errBox.hidden = false;
+      errBox.textContent = errorMessage(err);
+      meta.innerHTML = 'Dernière vérification : ' + esc(fmtDate(v.checkedAt)) + '<br>' +
+        'Blocs examinés avant l’anomalie : ' + (Number.isInteger(err.index) ? err.index : 0) + ' sur ' + (Number.isInteger(v.blocks) ? v.blocks : app.data.blocks.length) + '<br>' +
+        'Bloc concerné : ' + (Number.isInteger(err.seq) ? '#' + err.seq : '—') +
+        (Number.isInteger(err.index) ? ' (position ' + (err.index + 1) + ')' : '') + '<br>' +
+        'Raison : ' + esc(errorMessage(err)) + '<br>' +
+        'Code de l’anomalie : <code>' + esc(err.code || 'erreur') + '</code>';
+    } else {
+      icon.textContent = '…';
+      title.textContent = 'Vérification…';
+      detail.textContent = 'Recalcul des SHA-256 et comparaison avec les hashes enregistrés…';
+      meta.textContent = 'Vérification en cours…';
+    }
+  }
+
+  function renderRevisionBanner() {
+    const el = $('revisionBanner');
+    if (!el) return;
+    if (!app.revisionTarget || !app.data) { el.hidden = true; el.innerHTML = ''; return; }
+    const entry = getDerived().value.entriesById.get(app.revisionTarget);
+    if (!entry || entry.status !== 'revision' || entry.replacedBy) {
+      app.revisionTarget = null;
+      el.hidden = true;
+      el.innerHTML = '';
+      return;
+    }
+    el.hidden = false;
+    el.innerHTML = '<span>Révision de la contribution <strong>#' + entry.id + '</strong> — ' + esc(entry.title) +
+      '. Le nouveau texte créera un nouveau bloc ; l’ancien restera dans la chaîne.</span>' +
+      '<button type="button" class="btn btn-small btn-ghost" data-action="cancel-revision">Annuler la révision</button>';
+  }
+
+  function renderAll() {
+    renderBanners();
+    if (!app.data) return;
+    renderStats();
+    renderFeedSummary();
+    renderFeed();
+    renderChainChip();
+    renderIntegrity();
+    renderProfile();
+    renderRevisionBanner();
+  }
+
+  const VIEWS = ['feed', 'submit', 'integrity', 'profile'];
+
+  async function runVerification(options) {
+    options = options || {};
+    if (!app.data) return { status: 'invalid', error: { message: 'Données absentes.' } };
+    const seq = ++app.verificationSeq;
+    const snapshot = app.data.blocks;
+    app.lastVerification = { status: 'checking' };
+    renderAll();
+    let result;
+    try {
+      result = await KC.verifyChain(snapshot);
+    } catch (e) {
+      result = {
+        valid: false, blocks: snapshot.length,
+        error: { message: e && e.message ? e.message : String(e), seq: null, code: 'error' },
+        checkedAt: new Date().toISOString()
+      };
+    }
+    if (seq !== app.verificationSeq || app.data.blocks !== snapshot) return app.lastVerification;
+    const v = Object.assign({}, result);
+    v.status = result.valid ? 'valid' : 'invalid';
+    app.lastVerification = v;
+    renderAll();
+    if (options.announce) {
+      if (v.valid) {
+        showToast(v.blocks === 0 ? 'Chaîne vide : rien à vérifier.' : 'Chaîne valide : ' + plural(v.blocks, 'bloc vérifié', 'blocs vérifiés') + '.', 'success');
+      } else {
+        showToast('Chaîne invalide : ' + errorMessage(v.error), 'error');
+      }
+    }
+    return v;
+  }
+
+  function showView(view) {
+    if (VIEWS.indexOf(view) === -1) view = 'feed';
+    closeModal(false);
+    app.view = view;
+    VIEWS.forEach(function (name) {
+      const section = $('view-' + name);
+      if (section) section.classList.toggle('active', name === view);
+    });
+    document.querySelectorAll('.tab-btn').forEach(function (btn) {
+      if (btn.dataset.view === view) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
+    try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+  }
+
+  function showToast(message, kind) {
+    const t = $('toast');
+    if (!t) return;
+    const k = kind || 'success';
+    t.textContent = message;
+    t.className = 'toast show toast-' + k;
+    if (app.toastTimer) clearTimeout(app.toastTimer);
+    app.toastTimer = setTimeout(function () {
+      t.className = 'toast toast-' + k;
+    }, 3600);
+  }
+
+  function setBodyBusy(on) {
+    const main = $('main');
+    if (!main) return;
+    if (on) main.setAttribute('aria-busy', 'true');
+    else main.removeAttribute('aria-busy');
+  }
+
+  function openModal(opts) {
+    opts = opts || {};
+    const modal = $('modal');
+    const wasHidden = modal.hidden;
+    closeModal(false);
+    $('modalTitle').textContent = opts.title || '';
+    const bodyEl = $('modalBody');
+    bodyEl.innerHTML = '';
+    if (opts.body instanceof Node) bodyEl.appendChild(opts.body);
+    else bodyEl.innerHTML = opts.body || '';
+    const actionsEl = $('modalActions');
+    actionsEl.innerHTML = '';
+    (opts.actions || []).forEach(function (a) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = a.className || 'btn';
+      btn.textContent = a.label;
+      btn.addEventListener('click', function (ev) { a.onClick(ev, btn); });
+      actionsEl.appendChild(btn);
+    });
+    if (wasHidden) {
+      app.modalReturnFocus = document.activeElement && document.activeElement.focus ? document.activeElement : null;
+    }
+    modal.hidden = false;
+    document.body.classList.add('modal-open');
+    requestAnimationFrame(function () {
+      if (modal.hidden) return;
+      const sel = opts.focusSelector;
+      let target = sel ? modal.querySelector(sel) : null;
+      if (!target) target = modal.querySelector('.modal-close');
+      if (!target) target = modal.querySelector('button, input, textarea, select');
+      if (target) { try { target.focus(); } catch (e) { /* ignore */ } }
+    });
+  }
+
+  function closeModal(restoreFocus) {
+    const modal = $('modal');
+    if (!modal) return;
+    const shouldRestore = restoreFocus !== false;
+    const wasOpen = !modal.hidden;
+    if (!wasOpen) return;
+    modal.hidden = true;
+    $('modalBody').innerHTML = '';
+    $('modalActions').innerHTML = '';
+    $('modalTitle').textContent = '';
+    document.body.classList.remove('modal-open');
+    const ret = app.modalReturnFocus;
+    app.modalReturnFocus = null;
+    if (shouldRestore && ret && document.contains(ret) && typeof ret.focus === 'function') {
+      try { ret.focus(); } catch (e) { /* ignore */ }
+    }
+  }
+
+  function trapModalFocus(ev) {
+    if (ev.key !== 'Tab') return;
+    const modal = $('modal');
+    if (modal.hidden) return;
+    const panel = modal.querySelector('.modal-panel');
+    if (!panel) return;
+    const nodes = panel.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+    const focusables = [];
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      if (el.getClientRects().length > 0) focusables.push(el);
+    }
+    if (focusables.length === 0) { ev.preventDefault(); return; }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+    if (!panel.contains(active)) { ev.preventDefault(); first.focus(); return; }
+    if (ev.shiftKey && active === first) { ev.preventDefault(); last.focus(); }
+    else if (!ev.shiftKey && active === last) { ev.preventDefault(); first.focus(); }
+  }
+
+  function onDocumentKeydown(ev) {
+    const modal = $('modal');
+    if (ev.key === 'Escape' && modal && !modal.hidden) {
+      ev.preventDefault();
+      closeModal();
+      return;
+    }
+    trapModalFocus(ev);
+  }
+
+  async function castVote(targetId, vote, note) {
+    if (app.busy) return;
+    app.busy = true;
+    setBodyBusy(true);
+    let success = false;
+    try {
+      const result = await KC.appendVote(app.data, targetId, vote, note || '');
+      const saved = commitData(result.data);
+      const verification = await runVerification();
+      success = true;
+      if (verification.status !== 'valid') {
+        showToast('Vote enregistré, mais la vérification de la chaîne a échoué.', 'error');
+      } else if (!saved) {
+        showToast('Vote enregistré en mémoire, mais la sauvegarde locale a échoué. Exportez le JSON.', 'error');
+      } else if (vote === 'approve') {
+        const entry = verification.entriesById ? verification.entriesById.get(targetId) : null;
+        if (entry && entry.status === 'verified') {
+          showToast('Contribution #' + targetId + ' vérifiée : ' + KC.REQUIRED_APPROVALS + ' validations sur ' + KC.REQUIRED_APPROVALS + '.', 'success');
+        } else {
+          showToast('Validation enregistrée pour la contribution #' + targetId + ' (' + (entry ? entry.approvals : '?') + '/' + KC.REQUIRED_APPROVALS + ').', 'success');
+        }
+      } else {
+        showToast('Contribution #' + targetId + ' renvoyée en révision.', 'success');
+      }
+    } catch (err) {
+      showToast(err && err.message ? err.message : String(err), 'error');
+    } finally {
+      app.busy = false;
+      setBodyBusy(false);
+      if (success) closeModal();
+    }
+  }
+
+  function openRejectModal(id) {
+    const entry = getDerived().value.entriesById.get(id);
+    if (!entry) { showToast('Contribution introuvable.', 'error'); return; }
+    if (entry.status !== 'pending') {
+      showToast('Cette contribution n’est plus en attente : elle ne peut plus être rejetée.', 'error');
+      return;
+    }
+    const body = document.createElement('div');
+    body.innerHTML = '<p>Vous allez enregistrer un <strong>rejet</strong> pour la contribution <strong>#' + entry.id + '</strong> — ' + esc(entry.title) + '.</p>' +
+      '<p>Elle passera immédiatement au statut <strong>En révision</strong> et ne pourra plus recevoir de votes jusqu’à resoumission.</p>' +
+      '<div class="form-field"><label class="form-label" for="rejectNote">Motif du rejet <span class="hint-inline">(facultatif)</span></label>' +
+      '<textarea id="rejectNote" class="textarea textarea-small" rows="3" maxlength="' + KC.MAX_NOTE + '" placeholder="Ce qui doit être corrigé ou complété…"></textarea>' +
+      '<p class="hint">' + KC.MAX_NOTE + ' caractères maximum. Le motif est conservé dans le bloc de vote.</p></div>';
+    openModal({
+      title: 'Rejeter la contribution #' + entry.id,
+      body: body,
+      focusSelector: '#rejectNote',
+      actions: [
+        { label: 'Annuler', className: 'btn btn-ghost', onClick: function () { closeModal(); } },
+        {
+          label: 'Confirmer le rejet', className: 'btn btn-danger',
+          onClick: function () {
+            if (app.busy) return;
+            const noteEl = $('rejectNote');
+            const note = noteEl ? noteEl.value : '';
+            castVote(entry.id, 'reject', note);
+          }
+        }
+      ]
+    });
+  }
+
+  function openEntryModal(id) {
+    const entry = getDerived().value.entriesById.get(id);
+    if (!entry) { showToast('Contribution introuvable.', 'error'); return; }
+    const pct = Math.max(0, Math.min(100, Math.round((entry.approvals / KC.REQUIRED_APPROVALS) * 100)));
+    const fieldLabel = FIELD_LABELS[entry.field] || entry.field;
+    const tagsHtml = entry.tags.length
+      ? '<ul class="tags" aria-label="Tags">' + entry.tags.map(function (t) { return '<li class="tag">' + esc(t) + '</li>'; }).join('') + '</ul>'
+      : '';
+    const votesHtml = entry.votes.length
+      ? '<ul class="vote-history">' + entry.votes.map(function (v) {
+          const isReject = v.vote === 'reject';
+          return '<li><span class="vote-tag ' + (isReject ? 'vote-no' : 'vote-yes') + '">' + (isReject ? 'Rejet' : 'Validation') + '</span>' +
+            '<span>bloc #' + v.seq + ' · ' + esc(fmtDate(v.timestamp)) + '</span>' +
+            (v.note ? '<div class="vote-note">' + esc(v.note) + '</div>' : '') + '</li>';
+        }).join('') + '</ul>'
+      : '<p class="muted">Aucun vote pour l’instant.</p>';
+    const stateNote = entry.status === 'verified'
+      ? '<p class="hint">Statut verrouillé : ' + KC.REQUIRED_APPROVALS + ' validations atteintes, aucun autre vote n’est accepté.</p>'
+      : (entry.status === 'revision'
+        ? '<p class="hint">' + (entry.replacedBy ? 'Cette contribution a déjà été resoumise en contribution #' + entry.replacedBy + '.' : 'Votes fermés : cette contribution est en révision en attente de resoumission.') + '</p>'
+        : '');
+    const body = document.createElement('div');
+    body.innerHTML =
+      '<div class="detail-badges"><span class="badge badge-field">' + esc(fieldLabel) + '</span>' + statusBadgeHtml(entry) +
+        (entry.revisionOf ? '<span class="badge badge-revision">Révision de #' + entry.revisionOf + '</span>' : '') + '</div>' +
+      '<div class="detail-title">' + esc(entry.title) + '</div>' +
+      '<p class="detail-meta">Contribution #' + entry.id + ' · ' + esc(fmtDate(entry.timestamp)) + ' · Déclaration de connaissances : ' + (entry.expert ? 'oui' : 'non') + '</p>' +
+      '<div class="detail-content">' + esc(entry.content) + '</div>' + tagsHtml +
+      '<h4>Validations locales (' + entry.approvals + '/' + KC.REQUIRED_APPROVALS + ')</h4>' +
+      '<div class="progress" role="img" aria-label="' + entry.approvals + ' validation(s) sur ' + KC.REQUIRED_APPROVALS + '"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+      '<div class="detail-votes">' + votesHtml + '</div>' + stateNote +
+      '<h4>Bloc et empreintes</h4>' +
+      '<div class="hash-pair"><span class="hash-label">Bloc #' + entry.id + ' · hash SHA-256 · ' + (entry.hashVersion === KC.HASH_VERSION_CANONICAL ? 'JSON canonique v2 (clés triées)' : 'format hérité v1 (conservé)') + '</span><code class="hash-full">' + esc(entry.hash) + '</code></div>' +
+      '<div class="hash-pair"><span class="hash-label">Hash du bloc précédent (prevHash)</span><code class="hash-full">' + esc(entry.prevHash) + '</code></div>' +
+      '<p class="hint">' + (entry.hashVersion === KC.HASH_VERSION_CANONICAL
+        ? 'Le hash v2 est calculé sur le JSON canonique du bloc (clés triées récursivement, sans espace, hashVersion: 2 inclus) et sur prevHash. Toute modification du texte ou du hash est détectée par la vérification.'
+        : 'Ce bloc utilise l’ancienne règle v1 (ordre de champs fixe, sans hashVersion). Il reste vérifiable et n’est pas réécrit.') + '</p>';
+
+    const actions = [];
+    if (entry.status === 'pending') {
+      actions.push({ label: 'Valider', className: 'btn btn-approve', onClick: function () { if (!app.busy) castVote(entry.id, 'approve', ''); } });
+      actions.push({ label: 'Rejeter', className: 'btn btn-danger-outline', onClick: function () { if (!app.busy) openRejectModal(entry.id); } });
+    } else if (entry.status === 'revision' && !entry.replacedBy) {
+      actions.push({ label: 'Réviser et resoumettre', className: 'btn btn-outline', onClick: function () { if (!app.busy) { closeModal(false); startRevision(entry.id); } } });
+    }
+    if (entry.replacedBy) {
+      actions.push({ label: 'Voir la révision #' + entry.replacedBy, className: 'btn btn-ghost', onClick: function () { openEntryModal(entry.replacedBy); } });
+    }
+    actions.push({ label: 'Markdown', className: 'btn btn-ghost', onClick: function () { exportEntryMarkdown(entry.id); } });
+    actions.push({ label: 'Fermer', className: 'btn btn-ghost', onClick: function () { closeModal(); } });
+    openModal({ title: 'Contribution #' + entry.id, body: body, actions: actions });
+  }
+
+  function hideFormError() {
+    const el = $('formError');
+    if (!el) return;
+    el.hidden = true;
+    el.textContent = '';
+  }
+
+  function showFormError(msg) {
+    const el = $('formError');
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    try { el.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ }
+  }
+
+  function resetForm() {
+    const form = $('entryForm');
+    if (form) form.reset();
+    hideFormError();
+  }
+
+  function setSubmitBusy(on) {
+    const btn = $('submitBtn');
+    if (!btn) return;
+    btn.disabled = !!on;
+    btn.textContent = on ? 'Ajout en cours…' : 'Ajouter à la chaîne';
+  }
+
+  async function onSubmit(ev) {
+    ev.preventDefault();
+    if (app.busy) return;
+    hideFormError();
+    const revisionOf = app.revisionTarget;
+    const payload = {
+      title: $('entryTitle').value,
+      field: $('entryField').value,
+      content: $('entryContent').value,
+      tags: $('entryTags').value,
+      expert: $('isExpert').checked,
+      revisionOf: revisionOf
+    };
+    app.busy = true;
+    setBodyBusy(true);
+    setSubmitBusy(true);
+    let focusTargetId = null;
+    try {
+      const result = await KC.appendEntry(app.data, payload);
+      const saved = commitData(result.data);
+      const verification = await runVerification();
+      app.revisionTarget = null;
+      resetForm();
+      renderRevisionBanner();
+      if (verification.status !== 'valid') {
+        showToast('Bloc ajouté, mais la vérification de la chaîne a échoué. Ouvrez l’onglet Intégrité.', 'error');
+      } else if (!saved) {
+        showToast('Bloc ajouté en mémoire, mais la sauvegarde locale a échoué. Exportez le JSON.', 'error');
+      } else if (revisionOf !== null) {
+        showToast('Révision enregistrée : contribution #' + result.block.seq + ' ajoutée à la chaîne.', 'success');
+      } else {
+        showToast('Contribution #' + result.block.seq + ' ajoutée à la chaîne.', 'success');
+      }
+      showView('feed');
+    } catch (err) {
+      const msg = err && err.message ? err.message : String(err);
+      showFormError(msg);
+      if (/titre/i.test(msg)) focusTargetId = 'entryTitle';
+      else if (/domaine/i.test(msg)) focusTargetId = 'entryField';
+      else if (/contenu/i.test(msg)) focusTargetId = 'entryContent';
+      else if (/tag/i.test(msg)) focusTargetId = 'entryTags';
+      if (focusTargetId) {
+        const target = $(focusTargetId);
+        if (target) { try { target.focus(); } catch (e) { /* ignore */ } }
+      }
+    } finally {
+      app.busy = false;
+      setBodyBusy(false);
+      setSubmitBusy(false);
+    }
+  }
+
+  function startRevision(id) {
+    const entry = getDerived().value.entriesById.get(id);
+    if (!entry) { showToast('Contribution introuvable.', 'error'); return; }
+    if (entry.status !== 'revision' || entry.replacedBy) {
+      showToast('Cette contribution ne peut plus être révisée : elle a déjà été resoumise ou n’est pas en révision.', 'error');
+      return;
+    }
+    app.revisionTarget = entry.id;
+    $('entryTitle').value = entry.title;
+    $('entryField').value = entry.field;
+    $('entryContent').value = entry.content;
+    $('entryTags').value = entry.tags.join(', ');
+    $('isExpert').checked = Boolean(entry.expert);
+    hideFormError();
+    renderRevisionBanner();
+    showView('submit');
+    const title = $('entryTitle');
+    if (title) {
+      try {
+        title.focus();
+        title.setSelectionRange(title.value.length, title.value.length);
+      } catch (e) { /* ignore */ }
+    }
+  }
+
+  function cancelRevision() {
+    app.revisionTarget = null;
+    resetForm();
+    renderRevisionBanner();
+    showToast('Révision annulée.', 'info');
+  }
+
+  function onExport() {
+    if (app.busy) return;
+    try {
+      const json = KC.serializeExport(app.data);
+      const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+      const filename = 'knowledgechain-export-' + stamp + '.json';
+      const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ } }, 1500);
+      showToast('Sauvegarde exportée : ' + plural(app.data.blocks.length, 'bloc') + '.', 'success');
+    } catch (e) {
+      showToast('Export impossible : ' + (e && e.message ? e.message : String(e)), 'error');
+    }
+  }
+
+  function mdStamp() {
+    return new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  }
+
+  function downloadText(filename, text, mime) {
+    const blob = new Blob([text], { type: mime + ';charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ } }, 1500);
+  }
+
+  function onExportMarkdown() {
+    if (app.busy) return;
+    try {
+      const md = KC.exportMarkdown(app.data);
+      const count = getDerived().value.entries.length;
+      downloadText('knowledgechain-carnet-' + mdStamp() + '.md', md, 'text/markdown');
+      showToast('Markdown exporté : ' + plural(count, 'contribution', 'contributions') + '.', 'success');
+    } catch (e) {
+      showToast('Export Markdown impossible : ' + errorMessage(e), 'error');
+    }
+  }
+
+  function exportEntryMarkdown(id) {
+    try {
+      const md = KC.exportMarkdown(app.data, { entryId: id });
+      downloadText('knowledgechain-contribution-' + id + '-' + mdStamp() + '.md', md, 'text/markdown');
+      showToast('Contribution #' + id + ' exportée en Markdown.', 'success');
+    } catch (e) {
+      showToast('Export Markdown impossible : ' + errorMessage(e), 'error');
+    }
+  }
+
+  function copyMarkdownFrom(ta) {
+    if (!ta) return;
+    function fallbackCopy() {
+      let ok = false;
+      try { ta.focus(); ta.select(); ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      showToast(ok ? 'Markdown copié.' : 'Copie automatique impossible : sélectionnez le texte et copiez-le.', ok ? 'success' : 'info');
+    }
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(ta.value).then(function () { showToast('Markdown copié.', 'success'); }, fallbackCopy);
+        return;
+      }
+    } catch (e) { /* ignore */ }
+    fallbackCopy();
+  }
+
+  function openMarkdownPreview() {
+    let md;
+    try { md = KC.exportMarkdown(app.data); }
+    catch (e) { showToast('Aperçu impossible : ' + errorMessage(e), 'error'); return; }
+    const body = document.createElement('div');
+    body.innerHTML = '<p class="hint">Aperçu du fichier <code>.md</code> du carnet. Si le téléchargement est bloqué sur votre téléphone, copiez ce texte et enregistrez-le avec l’extension <code>.md</code>.</p>' +
+      '<textarea id="mdPreviewText" class="textarea md-preview" readonly rows="12" spellcheck="false" aria-label="Markdown du carnet"></textarea>';
+    const ta = body.querySelector('#mdPreviewText');
+    ta.value = md;
+    openModal({
+      title: 'Carnet au format Markdown',
+      body: body,
+      focusSelector: '#mdPreviewText',
+      actions: [
+        { label: 'Copier', className: 'btn btn-outline', onClick: function () { copyMarkdownFrom(ta); } },
+        { label: 'Télécharger (.md)', className: 'btn', onClick: function () { downloadText('knowledgechain-carnet-' + mdStamp() + '.md', md, 'text/markdown'); showToast('Markdown exporté.', 'success'); } },
+        { label: 'Fermer', className: 'btn btn-ghost', onClick: function () { closeModal(); } }
+      ]
+    });
+  }
+
+  function setVerifyFileResult(kind, message) {
+    const box = $('verifyFileResult');
+    if (!box) return;
+    box.className = 'alert alert-' + kind;
+    box.textContent = message;
+    box.hidden = false;
+  }
+
+  function setPendingImport(text) {
+    app.pendingImportText = text || null;
+    const btn = $('verifyFileImportBtn');
+    if (btn) btn.hidden = !text;
+  }
+
+  async function onVerifyFile(ev) {
+    const input = ev.target;
+    const file = input.files && input.files[0];
+    if (!file) return;
+    if (app.busy) { input.value = ''; showToast('Action en cours, réessayez dans un instant.', 'info'); return; }
+    app.busy = true;
+    setBodyBusy(true);
+    setPendingImport(null);
+    setVerifyFileResult('info', 'Lecture et vérification de « ' + file.name + ' »…');
+    try {
+      if (file.size > 5 * 1024 * 1024) {
+        setVerifyFileResult('danger', 'Fichier refusé : trop volumineux (5 Mo maximum).');
+        showToast('Fichier refusé.', 'error');
+        return;
+      }
+      let text;
+      try { text = await readFileText(file); }
+      catch (e) { setVerifyFileResult('danger', 'Lecture impossible : ' + errorMessage(e)); return; }
+      const res = await KC.importFromJSON(text);
+      if (!res.ok) {
+        setVerifyFileResult('danger', 'Chaîne invalide' + (Number.isInteger(res.seq) ? ' — bloc #' + res.seq : '') + ' : ' + res.error + ' Le fichier n’est pas importé.');
+        showToast('Fichier refusé : chaîne invalide.', 'error');
+        return;
+      }
+      const s = res.summary;
+      let msg = 'Chaîne valide : ' + plural(s.blocks, 'bloc vérifié', 'blocs vérifiés') + ' — ' + plural(s.entries, 'entrée', 'entrées') + ' (' + s.verified + (s.verified === 1 ? ' vérifiée' : ' vérifiées') + ', ' + s.pending + ' en attente, ' + s.revision + ' en révision).';
+      if (s.legacyBlocks) msg += ' Dont ' + plural(s.legacyBlocks, 'bloc hérité v1 vérifié', 'blocs hérités v1 vérifiés') + ' avec l’ancienne méthode.';
+      if (res.exportedAt) msg += ' Exportée le ' + fmtDate(res.exportedAt) + '.';
+      msg += ' Rien n’a encore été importé : utilisez le bouton ci-dessous si vous voulez remplacer vos données locales.';
+      setVerifyFileResult('success', msg);
+      setPendingImport(text);
+      showToast('Fichier vérifié : chaîne valide.', 'success');
+    } catch (e) {
+      setVerifyFileResult('danger', 'Vérification impossible : ' + errorMessage(e));
+    } finally {
+      input.value = '';
+      app.busy = false;
+      setBodyBusy(false);
+    }
+  }
+
+  async function onVerifyFileImport() {
+    if (app.busy) return;
+    const text = app.pendingImportText;
+    if (!text) { showToast('Vérifiez d’abord un fichier JSON.', 'info'); return; }
+    app.busy = true;
+    setBodyBusy(true);
+    try {
+      const ok = await performImport(text, false);
+      if (ok) {
+        setPendingImport(null);
+        setVerifyFileResult('success', 'Sauvegarde importée et vérifiée. La chaîne affichée ci-dessous est celle du fichier importé.');
+      }
+    } finally {
+      app.busy = false;
+      setBodyBusy(false);
+    }
+  }
+
+  function setImportResult(kind, message) {
+    const box = $('importResult');
+    if (!box) return;
+    box.className = 'alert alert-' + kind;
+    box.textContent = message;
+    box.hidden = false;
+  }
+
+  function readFileText(file) {
+    if (file && typeof file.text === 'function') return file.text();
+    return new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onload = function () { resolve(String(reader.result || '')); };
+      reader.onerror = function () { reject(reader.error || new Error('Lecture du fichier impossible.')); };
+      reader.readAsText(file);
+    });
+  }
+
+  async function performImport(text, confirmReplace) {
+    const result = await KC.importFromJSON(text);
+    if (!result.ok) {
+      setImportResult('danger', 'Import refusé : ' + result.error);
+      showToast('Import refusé : sauvegarde invalide.', 'error');
+      return false;
+    }
+    const s = result.summary;
+    let summaryText = plural(s.blocks, 'bloc') + ', ' + plural(s.entries, 'contribution') + ' — ' +
+      s.verified + (s.verified === 1 ? ' vérifiée' : ' vérifiées') + ', ' + s.pending + ' en attente, ' + s.revision + ' en révision';
+    if (s.legacyBlocks) summaryText += ' · ' + plural(s.legacyBlocks, 'bloc hérité v1 conservé', 'blocs hérités v1 conservés') + ' et vérifiés avec l’ancienne méthode';
+    if (confirmReplace && app.data && app.data.blocks.length > 0) {
+      const currentCount = app.data.blocks.length;
+      const ok = window.confirm('Sauvegarde valide (' + summaryText + (result.exportedAt ? ', exportée le ' + fmtDate(result.exportedAt) : '') + ').\n\nRemplacer toutes les données locales actuelles (' + plural(currentCount, 'bloc') + ') ?');
+      if (!ok) {
+        setImportResult('info', 'Import annulé : les données locales n’ont pas été modifiées.');
+        showToast('Import annulé.', 'info');
+        return false;
+      }
+    }
+    app.revisionTarget = null;
+    resetForm();
+    const saved = commitData(result.data);
+    const verification = await runVerification();
+    if (verification.status === 'valid') {
+      setImportResult('success', 'Import réussi et vérifié : ' + summaryText + '.' + (saved ? '' : ' Attention : la sauvegarde locale a échoué, exportez ce JSON.'));
+      showToast('Sauvegarde importée : chaîne vérifiée.', saved ? 'success' : 'error');
+      return true;
+    }
+    setImportResult('danger', 'Sauvegarde importée, mais la vérification a échoué : ' + errorMessage(verification.error));
+    showToast('Import importé mais invalide après vérification.', 'error');
+    return false;
+  }
+
+  async function onImportFile(ev) {
+    const input = ev.target;
+    const file = input.files && input.files[0];
+    if (!file) return;
+    if (app.busy) {
+      input.value = '';
+      showToast('Action en cours, réessayez dans un instant.', 'info');
+      return;
+    }
+    app.busy = true;
+    setBodyBusy(true);
+    setImportResult('info', 'Lecture et vérification de « ' + file.name + ' »…');
+    try {
+      if (file.size > 5 * 1024 * 1024) {
+        setImportResult('danger', 'Import refusé : fichier trop volumineux (5 Mo maximum).');
+        return;
+      }
+      let text;
+      try { text = await readFileText(file); }
+      catch (e) {
+        setImportResult('danger', 'Lecture impossible : ' + (e && e.message ? e.message : String(e)));
+        return;
+      }
+      await performImport(text, true);
+    } catch (e) {
+      setImportResult('danger', 'Import impossible : ' + (e && e.message ? e.message : String(e)));
+      showToast('Import impossible.', 'error');
+    } finally {
+      input.value = '';
+      app.busy = false;
+      setBodyBusy(false);
+    }
+  }
+
+  function openResetModal() {
+    if (app.busy) return;
+    const count = app.data ? app.data.blocks.length : 0;
+    const body = document.createElement('div');
+    body.innerHTML = '<p>Cette action supprime définitivement <strong>' + count + (count === 1 ? ' bloc' : ' blocs') + '</strong> et le profil local de ce navigateur.</p>' +
+      '<p>Les fichiers JSON déjà exportés ne sont pas touchés. Si vous n’avez pas de sauvegarde récente, annulez et exportez d’abord.</p>';
+    openModal({
+      title: 'Effacer toutes les données locales ?',
+      body: body,
+      focusSelector: '.modal-actions .btn-ghost',
+      actions: [
+        { label: 'Annuler', className: 'btn btn-ghost', onClick: function () { closeModal(); } },
+        { label: 'Tout effacer', className: 'btn btn-danger', onClick: function () { doReset(); } }
+      ]
+    });
+  }
+
+  async function doReset() {
+    if (app.busy) return;
+    app.busy = true;
+    setBodyBusy(true);
+    try {
+      app.revisionTarget = null;
+      resetForm();
+      const fresh = KC.createEmptyData();
+      const saved = persist(fresh);
+      app.data = fresh;
+      app.derivedCache = null;
+      app.lastVerification = { status: 'checking' };
+      app.loadWarning = null;
+      app.search = '';
+      app.filterField = '';
+      $('searchInput').value = '';
+      $('filterField').value = '';
+      $('importResult').hidden = true;
+      $('importResult').textContent = '';
+      $('importResult').className = 'alert';
+      const verifyFileResult = $('verifyFileResult');
+      if (verifyFileResult) { verifyFileResult.hidden = true; verifyFileResult.textContent = ''; verifyFileResult.className = 'alert'; }
+      setPendingImport(null);
+      closeModal(false);
+      renderAll();
+      await runVerification();
+      if (!saved) showToast('Données effacées en mémoire, mais le stockage local n’a pas pu être mis à jour.', 'error');
+      else showToast('Données locales effacées. Nouveau profil créé.', 'success');
+      showView('feed');
+    } catch (e) {
+      closeModal(false);
+      showToast('Effacement impossible : ' + (e && e.message ? e.message : String(e)), 'error');
+    } finally {
+      app.busy = false;
+      setBodyBusy(false);
+    }
+  }
+
+  function onMainClick(ev) {
+    const root = $('main');
+    const el = ev.target && ev.target.closest ? ev.target.closest('[data-action]') : null;
+    if (!el || !root || !root.contains(el)) return;
+    const action = el.dataset.action;
+    if (action === 'clear-filters') {
+      app.search = '';
+      app.filterField = '';
+      $('searchInput').value = '';
+      $('filterField').value = '';
+      renderFeed();
+      return;
+    }
+    if (app.busy) return;
+    if (action === 'new-entry') {
+      showView('submit');
+      const title = $('entryTitle');
+      if (title) { try { title.focus(); } catch (e) { /* ignore */ } }
+      return;
+    }
+    const id = Number(el.dataset.id);
+    if (action === 'approve' && Number.isInteger(id)) { castVote(id, 'approve', ''); return; }
+    if (action === 'reject' && Number.isInteger(id)) { openRejectModal(id); return; }
+    if (action === 'detail' && Number.isInteger(id)) { openEntryModal(id); return; }
+    if (action === 'revise' && Number.isInteger(id)) { startRevision(id); return; }
+    if (action === 'cancel-revision') { cancelRevision(); return; }
+  }
+
+  async function onVerifyClick() {
+    if (app.busy) return;
+    app.busy = true;
+    setBodyBusy(true);
+    try {
+      await runVerification({ announce: true });
+    } catch (e) {
+      showToast('Vérification impossible : ' + errorMessage(e), 'error');
+    } finally {
+      app.busy = false;
+      setBodyBusy(false);
+    }
+  }
+
+  function onStorageEvent(ev) {
+    if (ev.key !== STORAGE_KEY || ev.newValue === null || app.busy) return;
+    let parsed;
+    try { parsed = JSON.parse(ev.newValue); } catch (e) { return; }
+    const shaped = KC.checkDataShape(parsed);
+    if (!shaped.ok) return;
+    app.data = shaped.data;
+    app.derivedCache = null;
+    app.revisionTarget = null;
+    app.lastVerification = { status: 'checking' };
+    renderAll();
+    runVerification().then(function () {
+      showToast('Données actualisées depuis un autre onglet.', 'info');
+    });
+  }
+
+  function bindEvents() {
+    document.querySelectorAll('.tab-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () { showView(btn.dataset.view); });
+    });
+    const chip = $('chainChip');
+    if (chip) chip.addEventListener('click', function () { showView('integrity'); });
+    const search = $('searchInput');
+    if (search) search.addEventListener('input', function (ev) { app.search = ev.target.value || ''; renderFeed(); });
+    const filter = $('filterField');
+    if (filter) filter.addEventListener('change', function (ev) { app.filterField = ev.target.value || ''; renderFeed(); });
+    const form = $('entryForm');
+    if (form) form.addEventListener('submit', onSubmit);
+    const verifyBtn = $('verifyNowBtn');
+    if (verifyBtn) verifyBtn.addEventListener('click', onVerifyClick);
+    const exportBtn = $('exportBtn');
+    if (exportBtn) exportBtn.addEventListener('click', onExport);
+    const importInput = $('importInput');
+    if (importInput) importInput.addEventListener('change', onImportFile);
+    const resetBtn = $('resetBtn');
+    if (resetBtn) resetBtn.addEventListener('click', openResetModal);
+    const exportMdBtn = $('exportMdBtn');
+    if (exportMdBtn) exportMdBtn.addEventListener('click', onExportMarkdown);
+    const previewMdBtn = $('previewMdBtn');
+    if (previewMdBtn) previewMdBtn.addEventListener('click', openMarkdownPreview);
+    const verifyFileInput = $('verifyFileInput');
+    if (verifyFileInput) verifyFileInput.addEventListener('change', onVerifyFile);
+    const verifyFileImportBtn = $('verifyFileImportBtn');
+    if (verifyFileImportBtn) verifyFileImportBtn.addEventListener('click', onVerifyFileImport);
+    const main = $('main');
+    if (main) main.addEventListener('click', onMainClick);
+    const modalClose = $('modalClose');
+    if (modalClose) modalClose.addEventListener('click', function () { closeModal(); });
+    const modal = $('modal');
+    if (modal) modal.addEventListener('click', function (ev) { if (ev.target === modal) closeModal(); });
+    document.addEventListener('keydown', onDocumentKeydown);
+    window.addEventListener('storage', onStorageEvent);
+  }
+
+  async function init() {
+    app.envWarning = environmentWarning();
+    bindEvents();
+    app.data = readStoredData();
+    app.derivedCache = null;
+    app.lastVerification = { status: 'checking' };
+    persist(app.data);
+    renderAll();
+    await runVerification();
+  }
+
+  let resolveReady;
+  const ready = new Promise(function (resolve) { resolveReady = resolve; });
+
+  window.KnowledgeChain = {
+    ready: ready,
+    storageKey: STORAGE_KEY,
+    getData: function () { return app.data ? JSON.parse(JSON.stringify(app.data)) : null; },
+    getVerification: function () { return app.lastVerification; },
+    getView: function () { return app.view; },
+    showView: showView,
+    verifyNow: function () { return runVerification({ announce: false }); },
+    exportJSON: function () { return KC.serializeExport(app.data); },
+    exportMarkdown: function (options) { return KC.exportMarkdown(app.data, options || {}); },
+    verifyText: function (text) { return KC.importFromJSON(text); },
+    importJSON: function (text, confirmReplace) { return performImport(text, confirmReplace !== false); }
+  };
+
+  (async function start() {
+    try {
+      await init();
+    } catch (err) {
+      app.fatalError = 'Initialisation impossible : ' + (err && err.message ? err.message : String(err));
+      renderBanners();
+      if (window.console && typeof console.error === 'function') console.error(err);
+    }
+    resolveReady();
+  })();
+})();
+
+</script>
+</body>
+</html>

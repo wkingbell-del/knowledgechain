@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#eaf2ff">
+<meta name="description" content="Kredo présente KnowledgeChain, le carnet de savoirs vérifiés pour les collectifs et les associations : trois validations, une chaîne SHA-256, des données qui restent sur l'appareil.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Kredo · KnowledgeChain, le carnet de savoirs vérifiés">
+<meta property="og:description" content="Kredo présente KnowledgeChain, le carnet de savoirs vérifiés pour les collectifs et les associations : trois validations, une chaîne SHA-256, des données qui restent sur l'appareil.">
+<meta property="og:url" content="https://wkingbell-del.github.io/knowledgechain/">
+<title>Kredo · KnowledgeChain, le carnet de savoirs vérifiés</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 2.8 35.1 11.3v17.4L20 37.2 4.9 28.7V11.3Z' fill='%23eef4ff' stroke='%232f6be0' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M15.4 12.6v14.8M24.8 12.6l-9.4 7.4 9.6 7.4' fill='none' stroke='%232f6be0' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background-color: #eaf2ff; scroll-behavior: smooth; }
+/* Vitrine « Kredo » — thème cristal clair, le même que l'application KnowledgeChain.
+   Verre dépoli sur fond blanc/bleuté très pâle. Le flou d'arrière-plan
+   (backdrop-filter) n'est appliqué qu'à l'en-tête collant ; tout le reste est du
+   verre simulé (dégradés blancs translucides, liseré lumineux, ombre douce)
+   pour rester fluide sur un téléphone d'entrée de gamme. */
+:root {
+  color-scheme: light;
+  --bg: #eaf2ff;
+  --bg-hi: #f8fbff;
+  --border: rgba(120, 156, 214, 0.42);
+  --border-strong: rgba(74, 118, 196, 0.60);
+  --edge: rgba(255, 255, 255, 0.92);
+  --text: #132340;
+  --text-dim: #3a4f72;
+  --text-mute: #55698c;
+  --primary: #2f6be0;
+  --primary-strong: #1d4fb8;
+  --secondary: #6d5bd8;
+  --success: #0a6b4b;
+  --warning: #7a4700;
+  --danger: #9c1b36;
+  --rectified: #53309f;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --glass-shadow: inset 0 1px 0 var(--edge), inset 0 -1px 0 rgba(255, 255, 255, 0.35), 0 1px 2px rgba(28, 62, 128, 0.06), 0 14px 34px -18px rgba(28, 62, 128, 0.34);
+  --glass-soft: inset 0 1px 0 var(--edge), 0 8px 22px -14px rgba(28, 62, 128, 0.28);
+}
+body {
+  margin: 0; position: relative; min-height: 100vh; overflow-x: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px; line-height: 1.55; color: var(--text); background-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+/* Halos très pâles derrière le verre : une seule couche fixe, sans repaint au défilement. */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(900px 560px at 88% -12%, rgba(126, 170, 255, 0.50), rgba(126, 170, 255, 0) 62%),
+    radial-gradient(760px 520px at -14% 16%, rgba(186, 170, 255, 0.40), rgba(186, 170, 255, 0) 60%),
+    radial-gradient(820px 620px at 50% 112%, rgba(140, 214, 255, 0.42), rgba(140, 214, 255, 0) 64%),
+    linear-gradient(180deg, #f5f9ff 0%, #e7f0ff 48%, #eef5ff 100%);
+}
+::selection { background: rgba(47, 107, 224, 0.20); color: #0d1c36; }
+a { color: #1d4fb8; }
+:focus-visible { outline: 2px solid #1f5fd6; outline-offset: 2px; border-radius: 8px; }
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.skip-link {
+  position: absolute; left: 8px; top: -80px; z-index: 3000;
+  background: #f8fbff; color: #16408f; padding: 9px 12px; border-radius: 10px;
+  font-weight: 700; font-size: 0.85rem; text-decoration: none; border: 1px solid var(--border-strong);
+  box-shadow: 0 10px 24px -10px rgba(20, 44, 96, 0.40);
+}
+.skip-link:focus { top: 8px; }
+
+/* En-tête : verre dépoli (seule surface avec flou d'arrière-plan) */
+.site-header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(246, 250, 255, 0.74);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(120, 156, 214, 0.36);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.80), 0 12px 28px -22px rgba(28, 62, 128, 0.55);
+}
+.header-inner {
+  max-width: 1080px; margin: 0 auto; padding: 9px 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.brand { display: flex; align-items: center; gap: 9px; min-width: 0; text-decoration: none; color: inherit; }
+.brand-mark { width: 34px; height: 34px; flex: 0 0 34px; display: block; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.brand-name { font-weight: 800; font-size: 1.16rem; letter-spacing: 0.01em; color: #0f1e38; }
+.brand-sub { display: none; font-size: 0.72rem; color: var(--text-dim); margin-top: 2px; white-space: nowrap; }
+.header-cta {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 38px; padding: 7px 13px; border-radius: 999px;
+  color: #ffffff; text-decoration: none; font-weight: 800; font-size: 0.8rem; line-height: 1.1; white-space: nowrap;
+  background: linear-gradient(135deg, #2a63da, #4b4fd0);
+  border: 1px solid rgba(255, 255, 255, 0.30);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 8px 18px -8px rgba(42, 99, 218, 0.62);
+}
+.header-cta svg { width: 14px; height: 14px; flex: 0 0 14px; }
+@media (min-width: 460px) { .header-inner { padding: 10px 20px; } }
+@media (min-width: 720px) {
+  .brand-sub { display: block; }
+  .brand-mark { width: 38px; height: 38px; flex-basis: 38px; }
+  .brand-name { font-size: 1.26rem; }
+  .header-cta { padding: 9px 16px; font-size: 0.84rem; }
+}
+
+/* Mise en page */
+.container { max-width: 1080px; margin: 0 auto; padding: 14px 12px 24px; }
+@media (min-width: 720px) { .container { padding: 24px 22px 34px; } }
+.section { margin-top: 22px; }
+@media (min-width: 720px) { .section { margin-top: 30px; } }
+.section-title { font-size: 1.32rem; line-height: 1.25; letter-spacing: -0.01em; margin: 0 0 5px; color: #0f1e38; font-weight: 800; }
+.section-intro { font-size: 0.92rem; color: var(--text-dim); margin: 0 0 12px; max-width: 66ch; }
+@media (min-width: 720px) { .section-title { font-size: 1.5rem; } }
+h3 { margin: 0; }
+
+/* Surfaces en verre (simulé) */
+.glass {
+  position: relative;
+  background: linear-gradient(168deg, rgba(255, 255, 255, 0.90) 0%, rgba(255, 255, 255, 0.68) 52%, rgba(242, 248, 255, 0.76) 100%);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--glass-shadow);
+}
+
+/* Hero */
+.hero {
+  display: grid; gap: 16px; padding: 20px 16px 18px;
+  background:
+    radial-gradient(440px 240px at 100% 0%, rgba(124, 108, 226, 0.16), rgba(124, 108, 226, 0) 72%),
+    linear-gradient(168deg, rgba(255, 255, 255, 0.93) 0%, rgba(255, 255, 255, 0.72) 54%, rgba(236, 245, 255, 0.80) 100%);
+}
+@media (min-width: 720px) { .hero { padding: 30px 28px 28px; } }
+@media (min-width: 900px) { .hero { grid-template-columns: 1.12fr 0.88fr; align-items: center; gap: 28px; padding: 34px 34px 32px; } }
+.eyebrow {
+  display: inline-block; margin: 0 0 10px; padding: 5px 11px; border-radius: 999px;
+  font-size: 0.72rem; font-weight: 800; letter-spacing: 0.02em; line-height: 1.35;
+  color: #1a4bb0; background: rgba(47, 107, 224, 0.10); border: 1px solid rgba(47, 107, 224, 0.32);
+}
+.hero h1 {
+  margin: 0 0 10px; font-size: 1.68rem; line-height: 1.16; letter-spacing: -0.015em;
+  color: #0d1b35; font-weight: 800; text-wrap: balance;
+}
+.hero h1 .accent { color: #1d4fb8; }
+.lead { margin: 0 0 14px; font-size: 1rem; line-height: 1.55; color: var(--text-dim); max-width: 56ch; }
+@media (min-width: 720px) { .hero h1 { font-size: 2.3rem; } .lead { font-size: 1.06rem; } }
+@media (min-width: 900px) { .hero h1 { font-size: 2.5rem; } }
+.hero-actions { display: flex; flex-direction: column; gap: 9px; margin: 0 0 12px; }
+@media (min-width: 480px) { .hero-actions { flex-direction: row; flex-wrap: wrap; align-items: center; } }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 46px; padding: 11px 18px; border-radius: 12px;
+  font-weight: 800; font-size: 0.93rem; line-height: 1.2; text-align: center; text-decoration: none;
+  color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.30);
+  background: linear-gradient(135deg, #2a63da, #4b4fd0);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 8px 18px -8px rgba(42, 99, 218, 0.62);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.btn:active { transform: translateY(1px); box-shadow: none; }
+.btn svg { width: 17px; height: 17px; flex: 0 0 17px; }
+.btn-ghost {
+  color: #16408f; background: rgba(255, 255, 255, 0.72); border-color: var(--border-strong);
+  box-shadow: inset 0 1px 0 var(--edge);
+}
+@media (hover: hover) {
+  .btn:hover { transform: translateY(-1px); }
+  .btn-ghost:hover { background: rgba(255, 255, 255, 0.94); }
+}
+.hero-note { margin: 0; font-size: 0.8rem; color: var(--text-dim); display: flex; align-items: flex-start; gap: 7px; }
+.hero-note svg { width: 15px; height: 15px; flex: 0 0 15px; margin-top: 2px; color: #1d4fb8; }
+
+/* Aperçu décoratif d'une carte de l'application */
+.preview { margin: 0; max-width: 560px; }
+@media (min-width: 900px) { .preview { max-width: none; } }
+.preview-card {
+  position: relative; overflow: hidden; padding: 13px 13px 12px 17px; border-radius: 17px;
+  background: linear-gradient(170deg, rgba(255, 252, 252, 0.94) 0%, rgba(255, 255, 255, 0.74) 52%, rgba(240, 250, 248, 0.82) 100%);
+  border: 1px solid var(--border);
+  box-shadow: var(--glass-shadow);
+}
+.preview-card::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  background: linear-gradient(180deg, #2bb98c, #0f8f6a);
+}
+.preview-cap { margin: 8px 2px 0; font-size: 0.76rem; color: var(--text-dim); }
+.entry-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 8px; border-radius: 999px; border: 1px solid transparent;
+  font-size: 0.7rem; font-weight: 800; line-height: 1.4; white-space: nowrap;
+}
+.badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex: 0 0 5px; }
+.badge-field { background: rgba(47, 107, 224, 0.10); color: #1a4bb0; border-color: rgba(47, 107, 224, 0.34); }
+.badge-verified { background: rgba(16, 150, 110, 0.12); color: var(--success); border-color: rgba(16, 150, 110, 0.42); }
+.badge-pending { background: rgba(217, 140, 10, 0.14); color: var(--warning); border-color: rgba(190, 125, 10, 0.42); }
+.badge-revision { background: rgba(225, 60, 90, 0.10); color: var(--danger); border-color: rgba(225, 60, 90, 0.40); }
+.badge-rectified { background: rgba(122, 86, 214, 0.12); color: var(--rectified); border-color: rgba(122, 86, 214, 0.42); }
+.entry-title { margin: 0 0 3px; font-size: 1.02rem; font-weight: 750; line-height: 1.32; color: #0f1e38; overflow-wrap: anywhere; }
+.entry-meta { margin: 0 0 8px; font-size: 0.78rem; color: var(--text-dim); }
+.entry-content { margin: 0 0 10px; font-size: 0.89rem; line-height: 1.5; color: #2b3c58; overflow-wrap: anywhere; }
+.progress { height: 6px; border-radius: 999px; overflow: hidden; background: rgba(120, 156, 214, 0.22); border: 1px solid rgba(255, 255, 255, 0.75); box-shadow: inset 0 1px 2px rgba(28, 62, 128, 0.10); margin-bottom: 9px; }
+.progress-fill { display: block; width: 100%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0f8f6a, #29b98a); }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; list-style: none; padding: 0; margin: 0; }
+.tag { display: inline-block; font-size: 0.74rem; color: #1d4fb8; background: rgba(47, 107, 224, 0.08); border: 1px solid rgba(47, 107, 224, 0.26); border-radius: 6px; padding: 2px 7px; }
+
+/* Ce que fait l'application */
+.features { display: grid; grid-template-columns: 1fr; gap: 10px; list-style: none; margin: 0; padding: 0; }
+@media (min-width: 620px) { .features { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+@media (min-width: 960px) { .features { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.feature {
+  min-width: 0; padding: 14px 14px 13px; border-radius: 17px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.66) 56%, rgba(240, 247, 255, 0.74) 100%);
+  border: 1px solid var(--border); box-shadow: var(--glass-soft);
+}
+.feature-icon {
+  width: 38px; height: 38px; margin-bottom: 10px; border-radius: 11px;
+  display: flex; align-items: center; justify-content: center; color: #1d4fb8;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.96), rgba(222, 235, 255, 0.86));
+  border: 1px solid rgba(120, 156, 214, 0.45); box-shadow: inset 0 1px 0 #ffffff;
+}
+.feature-icon svg { width: 21px; height: 21px; }
+.feature h3 { font-size: 1rem; line-height: 1.3; font-weight: 750; color: #0f1e38; margin: 0 0 5px; }
+.feature p { margin: 0; font-size: 0.88rem; line-height: 1.5; color: var(--text-dim); }
+
+/* Bandeau « sur l'appareil » */
+.local-banner {
+  margin-top: 12px; display: flex; align-items: flex-start; gap: 12px; padding: 15px 15px 14px; border-radius: 18px;
+  background:
+    radial-gradient(360px 180px at 100% 0%, rgba(64, 190, 160, 0.14), rgba(64, 190, 160, 0) 72%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.90) 0%, rgba(240, 250, 248, 0.74) 100%);
+  border: 1px solid rgba(60, 160, 140, 0.40); box-shadow: var(--glass-soft);
+}
+.local-banner .feature-icon { flex: 0 0 38px; margin: 0; color: var(--success); border-color: rgba(16, 150, 110, 0.38); background: linear-gradient(150deg, rgba(255, 255, 255, 0.96), rgba(214, 244, 234, 0.86)); }
+.local-banner h3 { font-size: 1rem; font-weight: 750; color: #0f1e38; margin: 0 0 4px; line-height: 1.3; }
+.local-banner p { margin: 0; font-size: 0.88rem; color: var(--text-dim); line-height: 1.5; }
+
+/* Statuts */
+.rules { padding: 6px 14px; }
+.rule-row { display: grid; gap: 6px; padding: 11px 0; border-bottom: 1px solid rgba(120, 156, 214, 0.28); }
+.rule-row:last-child { border-bottom: 0; }
+.rule-row .badge { justify-self: start; }
+.rule-row p { margin: 0; font-size: 0.87rem; line-height: 1.5; color: var(--text-dim); }
+.rule-row strong { color: var(--text); }
+@media (min-width: 560px) {
+  .rule-row { grid-template-columns: 188px minmax(0, 1fr); align-items: start; gap: 14px; }
+  .rule-row .badge { margin-top: 1px; }
+}
+
+/* Transparence */
+.honesty { margin-top: 12px; padding: 15px 15px 6px; }
+.honesty h3 { font-size: 1rem; font-weight: 750; color: #0f1e38; margin: 0 0 4px; }
+.honesty > p { margin: 0 0 8px; font-size: 0.87rem; color: var(--text-dim); }
+.honesty ul { list-style: none; margin: 0; padding: 0; }
+.honesty li { padding: 9px 0 10px; border-top: 1px solid rgba(120, 156, 214, 0.26); font-size: 0.87rem; line-height: 1.5; color: var(--text-dim); }
+.honesty li strong { color: var(--text); }
+
+/* Offre Équipe */
+.offer { padding: 16px 15px 15px; background:
+    radial-gradient(420px 220px at 100% 0%, rgba(124, 108, 226, 0.15), rgba(124, 108, 226, 0) 72%),
+    linear-gradient(166deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.70) 54%, rgba(240, 243, 255, 0.80) 100%); }
+.offer-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 16px; margin-bottom: 8px; }
+.offer-name { margin: 0; font-size: 1.08rem; font-weight: 800; color: #0f1e38; line-height: 1.3; }
+.offer-for { margin: 3px 0 0; font-size: 0.85rem; color: var(--text-dim); max-width: 44ch; }
+.offer-price { margin: 0; display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.offer-price .price { font-size: 1.9rem; font-weight: 800; line-height: 1; color: #12398a; letter-spacing: -0.01em; }
+.offer-price .per { font-size: 0.86rem; font-weight: 700; color: var(--text-dim); }
+.offer-status { margin: 6px 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; font-size: 0.84rem; color: var(--text-dim); }
+.offer p.offer-text { margin: 0 0 8px; font-size: 0.89rem; line-height: 1.55; color: var(--text-dim); }
+.offer sub, .offer .small { font-size: 0.8rem; }
+.pay-box {
+  margin-top: 12px; padding: 11px 12px; border-radius: 13px;
+  background: rgba(240, 246, 255, 0.72); border: 1px solid rgba(120, 156, 214, 0.38);
+}
+.pay-box h4 { margin: 0 0 4px; font-size: 0.86rem; font-weight: 750; color: #0f1e38; }
+.pay-box ul { margin: 0; padding-left: 18px; font-size: 0.85rem; line-height: 1.55; color: var(--text-dim); }
+.pay-box li { margin-bottom: 2px; }
+.pay-note { margin: 7px 0 0; font-size: 0.81rem; color: var(--text-dim); }
+
+/* Contact */
+.contact { padding: 16px 15px 15px; }
+.contact p { margin: 0 0 10px; font-size: 0.9rem; color: var(--text-dim); line-height: 1.55; }
+.contact-mail { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; margin: 0 !important; }
+.mail-label { font-size: 0.8rem; font-weight: 750; color: #1c2f52; }
+.placeholder {
+  display: inline-block; font-family: var(--mono); font-size: 0.86rem; font-weight: 700; color: var(--text-dim);
+  padding: 4px 9px; border-radius: 9px; border: 1px dashed var(--border-strong); background: rgba(255, 255, 255, 0.72);
+  overflow-wrap: anywhere;
+}
+.placeholder-note { font-size: 0.78rem; color: var(--text-dim); }
+
+/* Pied de page */
+.site-footer {
+  max-width: 1080px; margin: 0 auto; padding: 8px 14px calc(26px + env(safe-area-inset-bottom, 0px));
+  text-align: center; font-size: 0.8rem; color: var(--text-dim); line-height: 1.65;
+}
+.site-footer p { margin: 0 0 4px; }
+.site-footer strong { color: var(--text); }
+.site-footer a { color: #1d4fb8; font-weight: 700; }
+.foot-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; }
+
+/* Repli lisible si le flou d'arrière-plan n'est pas pris en charge */
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  .site-header { background: rgba(246, 250, 255, 0.97); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "KnowledgeChain",
+  "alternateName": "Kredo",
+  "description": "Carnet de savoirs vérifiés pour les collectifs et les associations : chaque contribution est validée par trois voix puis scellée dans une chaîne SHA-256, avec un vérificateur externe autonome. Application en un seul fichier HTML, hors ligne, dont les données restent sur l'appareil.",
+  "inLanguage": "fr",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Navigateur web moderne (Chrome recommandé)",
+  "softwareVersion": "3",
+  "url": "https://wkingbell-del.github.io/knowledgechain/",
+  "mainEntityOfPage": "https://wkingbell-del.github.io/knowledgechain/",
+  "featureList": [
+    "Trois validations pour vérifier une contribution, un rejet la renvoie en révision",
+    "Chaîne de blocs liés par des empreintes SHA-256",
+    "Rectification par un nouveau bloc, sans réécrire l'ancien",
+    "Recherche, filtres par domaine, tag et statut",
+    "Export JSON vérifiable et export Markdown lisible",
+    "Vérificateur externe autonome (verifier.html)",
+    "Fonctionne hors ligne, sans compte ni serveur ; les données restent sur l'appareil"
+  ],
+  "publisher": {
+    "@type": "Organization",
+    "name": "KnowledgeChain",
+    "url": "https://wkingbell-del.github.io/knowledgechain/"
+  }
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="#contenu" aria-label="Kredo, haut de page">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="kg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#2f6be0"/>
+            <stop offset="1" stop-color="#7c5cd6"/>
+          </linearGradient>
+        </defs>
+        <path d="M20 2.8 35.1 11.3v17.4L20 37.2 4.9 28.7V11.3Z" fill="rgba(47,107,224,0.10)" stroke="url(#kg)" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M15.6 12.4v15.2M25 12.4l-9.4 7.6L25.2 27.6" fill="none" stroke="url(#kg)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-text">
+        <span class="brand-name">Kredo</span>
+        <span class="brand-sub">Vitrine de KnowledgeChain</span>
+      </span>
+    </a>
+    <a class="header-cta" href="knowledgechain.html">Ouvrir l'app
+      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+  </div>
+</header>
+
+<main id="contenu" class="container" tabindex="-1">
+
+  <section class="glass hero" aria-labelledby="hero-titre">
+    <div class="hero-text">
+      <p class="eyebrow">Vitrine de KnowledgeChain · collectifs et associations</p>
+      <h1 id="hero-titre">Les savoirs de votre collectif, <span class="accent">vérifiés et tracés</span>.</h1>
+      <p class="lead">KnowledgeChain rassemble les connaissances de votre équipe — recettes, procédures, savoir-faire — et les rend fiables : chaque savoir est validé par trois voix, puis scellé dans une chaîne d'empreintes SHA-256.</p>
+      <div class="hero-actions">
+        <a class="btn" href="knowledgechain.html">Ouvrir l'application
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="btn btn-ghost" href="verifier.html">Vérificateur de chaîne</a>
+      </div>
+      <p class="hero-note">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="10.5" width="12" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>Sans compte, sans serveur : tout reste dans le navigateur de l'appareil.</span>
+      </p>
+    </div>
+
+    <figure class="preview" aria-hidden="true">
+      <div class="preview-card">
+        <div class="entry-top">
+          <span class="badge badge-field">Maraîchage</span>
+          <span class="badge badge-verified">Vérifié</span>
+        </div>
+        <p class="entry-title">Semis de tomates en godets</p>
+        <p class="entry-meta">#7 · 3 validations sur 3 · bloc scellé en SHA-256</p>
+        <p class="entry-content">Remplir les godets aux deux tiers, semer deux graines, recouvrir d'un demi-centimètre de terreau, arroser en pluie fine et garder à 20 °C.</p>
+        <div class="progress"><span class="progress-fill"></span></div>
+        <ul class="tags">
+          <li><span class="tag">semis</span></li>
+          <li><span class="tag">tomate</span></li>
+          <li><span class="tag">pépinière</span></li>
+        </ul>
+      </div>
+      <figcaption class="preview-cap">Exemple de carte dans l'application.</figcaption>
+    </figure>
+  </section>
+
+  <section class="section" aria-labelledby="titre-app">
+    <h2 id="titre-app" class="section-title">Ce que fait KnowledgeChain</h2>
+    <p class="section-intro">Une application, pas un service en ligne : un seul fichier HTML, ouvert dans Chrome, qui fonctionne hors ligne et garde ses données sur l'appareil.</p>
+    <ul class="features">
+      <li class="feature">
+        <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 4.5h11a2.5 2.5 0 0 1 2.5 2.5v12.5H7.5A2.5 2.5 0 0 1 5 17V4.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 17a2.5 2.5 0 0 1 2.5-2.5h11M8.5 8h6.5M8.5 11h4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+        <h3>Un carnet de savoirs vérifiés</h3>
+        <p>Recettes, procédures, techniques de terrain : chaque contribution est datée, rattachée à un domaine, étiquetée, et se retrouve par recherche.</p>
+      </li>
+      <li class="feature">
+        <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+        <h3>Une vraie chaîne SHA-256</h3>
+        <p>Chaque contribution et chaque vote forment un bloc lié au précédent par son empreinte. Modifier un bloc enregistré casse le lien, et cela se voit.</p>
+      </li>
+      <li class="feature">
+        <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 12.4l2.8 2.8 5.4-5.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <h3>Trois validations, un rejet</h3>
+        <p>Trois validations : le savoir passe en Vérifié. Un seul rejet : il repart en révision, avec le motif. Rien n'est acquis d'office.</p>
+      </li>
+      <li class="feature">
+        <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M18.5 3.5v4h-4M5.5 20.5v-4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <h3>Rectifier sans réécrire</h3>
+        <p>On ne modifie jamais un savoir enregistré : on ajoute un nouveau bloc qui le rectifie. L'ancien reste consultable, marqué Rectifié, et ses votes sont clos.</p>
+      </li>
+      <li class="feature">
+        <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+        <h3>Recherche, filtres et tags</h3>
+        <p>Titre, contenu, tags, domaine, statut : le carnet se filtre en un geste, et les compteurs affichent toujours le résultat réel, sans l'enjoliver.</p>
+      </li>
+      <li class="feature">
+        <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 4v10M8 10l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 17.5v1.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+        <h3>Exporter, vérifier, partager</h3>
+        <p>Export JSON pour la sauvegarde complète, export Markdown lisible partout. Le vérificateur autonome recalcule toute la chaîne, sans l'application.</p>
+      </li>
+    </ul>
+
+    <div class="local-banner">
+      <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="6" y="10.5" width="12" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+      <div>
+        <h3>Les données restent sur l'appareil</h3>
+        <p>Pas de compte, pas de serveur, aucune requête réseau. Les contributions sont conservées dans le stockage local du navigateur ; les fichiers exportés, JSON vérifiable et Markdown lisible, vous appartiennent.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="titre-statuts">
+    <h2 id="titre-statuts" class="section-title">Quatre statuts, une règle simple</h2>
+    <p class="section-intro">Le statut d'un savoir découle des votes enregistrés, pas de la décision d'un administrateur.</p>
+    <div class="glass rules">
+      <div class="rule-row">
+        <span class="badge badge-pending">En attente · 0/3</span>
+        <p><strong>À sa création</strong>, une contribution attend ses validations. Chaque validation ajoute un bloc à la chaîne.</p>
+      </div>
+      <div class="rule-row">
+        <span class="badge badge-verified">Vérifié</span>
+        <p><strong>Trois validations</strong> : le savoir est reconnu par le collectif et reste consultable par tous.</p>
+      </div>
+      <div class="rule-row">
+        <span class="badge badge-revision">En révision</span>
+        <p><strong>Un seul rejet suffit</strong> : la contribution est renvoyée pour révision, avec le motif donné. Elle peut être retravaillée puis renvoyée.</p>
+      </div>
+      <div class="rule-row">
+        <span class="badge badge-rectified">Rectifié · #8</span>
+        <p><strong>Corriger ne réécrit jamais</strong> : un nouveau bloc référence l'ancien, qui reste dans la chaîne et passe en Rectifié.</p>
+      </div>
+    </div>
+
+    <div class="glass honesty">
+      <h3>Ce que l'application ne prétend pas être</h3>
+      <ul>
+        <li><strong>Pas un vote à distance.</strong> La version actuelle fonctionne sur un appareil à la fois : Valider et Rejeter enregistrent les clics de la personne qui utilise l'application. On partage ensuite les fichiers JSON exportés, qui sont vérifiés à l'import.</li>
+        <li><strong>Pas une identité prouvée.</strong> Le profil local est un identifiant aléatoire, sans compte ni mot de passe. La chaîne protège l'intégrité des blocs, pas l'identité de leurs auteurs.</li>
+        <li><strong>Pas une blockchain.</strong> La chaîne révèle toute modification d'un bloc enregistré ; une réécriture complète, avec recalcul de toutes les empreintes, ne pourrait être écartée que par une référence conservée à l'extérieur.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="titre-offre">
+    <h2 id="titre-offre" class="section-title">Offre Équipe</h2>
+    <div class="glass offer">
+      <div class="offer-head">
+        <div>
+          <p class="offer-name">Offre Équipe</p>
+          <p class="offer-for">Pour les collectifs et les associations qui souhaitent déployer KnowledgeChain.</p>
+        </div>
+        <p class="offer-price"><span class="price">15 €</span><span class="per">/ mois</span></p>
+      </div>
+      <p class="offer-status"><span class="badge badge-pending">En préparation</span><span>Cette offre n'est pas encore commercialisée.</span></p>
+      <p class="offer-text">Elle s'adressera aux structures qui veulent être accompagnées : mise en place, prise en main par les membres, suivi des sauvegardes. Le détail de ce qui sera inclus sera publié à son ouverture.</p>
+      <div class="pay-box">
+        <h4>Moyens de paiement prévus</h4>
+        <ul>
+          <li>Mobile money (Afrique centrale et de l'Ouest).</li>
+          <li>Règlement en devises internationales (carte ou virement).</li>
+        </ul>
+        <p class="pay-note">Aucun paiement n'est encaissé aujourd'hui : ni lien, ni bouton de paiement sur cette page.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="titre-contact">
+    <h2 id="titre-contact" class="section-title">Écrire à l'équipe</h2>
+    <div class="glass contact">
+      <p>Une question sur l'application, une démonstration pour votre association, une demande au sujet de l'offre Équipe : écrivez-nous.</p>
+      <p class="contact-mail">
+        <span class="mail-label">Adresse de contact</span>
+        <span class="placeholder">contact@…</span>
+        <span class="placeholder-note">adresse à compléter avant la mise en ligne</span>
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <p><strong>Kredo</strong> · vitrine de <strong>KnowledgeChain</strong>, le carnet de savoirs vérifiés.</p>
+  <p class="foot-links"><a href="knowledgechain.html">Ouvrir l'application</a><span aria-hidden="true">·</span><a href="verifier.html">Vérificateur de chaîne</a></p>
+  <p>Pages autonomes, sans cookie ni mesure d'audience : aucune donnée n'est collectée en consultant ce site.</p>
+</footer>
+</body>
+</html>

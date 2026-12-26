@@ -1,0 +1,22 @@
+# KnowledgeChain
+
+> Carnet de savoirs vérifiés pour les collectifs et les associations : une application en un seul fichier HTML, ouverte dans le navigateur, qui fonctionne hors ligne et garde ses données sur l'appareil. La vitrine présente le projet sous le nom Kredo.
+
+KnowledgeChain rassemble les connaissances d'une équipe (recettes, procédures, savoir-faire) et les rend fiables : chaque contribution est validée par trois voix, puis scellée dans une chaîne d'empreintes SHA-256. Un seul rejet renvoie la contribution en révision. Une contribution enregistrée n'est jamais modifiée : sa rectification ajoute un nouveau bloc qui référence l'ancien.
+
+- **Public** : collectifs et associations.
+- **Fonctionnement actuel** : une seule personne à la fois ; les votes sont enregistrés sur l'appareil, sans compte ni serveur. Les exports JSON sont partagés puis vérifiés à l'import.
+- **Offre Équipe** : 15 €/mois, en préparation, non commercialisée à ce jour. Les moyens de paiement prévus sont le mobile money et le règlement en devises internationales ; aucun paiement n'est encaissé aujourd'hui.
+- **Limites annoncées** : ce n'est ni une blockchain ni une identité prouvée. La chaîne révèle toute modification d'un bloc enregistré ; une réécriture complète, avec recalcul de toutes les empreintes, ne pourrait être écartée que par une référence conservée à l'extérieur.
+
+## Pages
+
+- [Vitrine](https://wkingbell-del.github.io/knowledgechain/index.html) : présentation de KnowledgeChain et de l'offre Équipe.
+- [Application](https://wkingbell-del.github.io/knowledgechain/knowledgechain.html) : l'application KnowledgeChain (version 3), fichier HTML autonome.
+- [Vérificateur](https://wkingbell-del.github.io/knowledgechain/verifier.html) : vérificateur externe autonome qui recalcule la chaîne SHA-256 à partir d'un export JSON, sans l'application.
+
+## Vérifiable
+
+- Règles de validation : trois validations → Vérifié ; un rejet → En révision.
+- Chaîne SHA-256 : chaque contribution et chaque vote forment un bloc lié au précédent par son empreinte (`prevHash`), en JSON canonique pour les blocs v2.
+- Vérificateur externe `verifier.html` : hors ligne, sans dépendance ni requête réseau ; il contrôle les numéros (`seq`), les liens et les hashes, bloc par bloc, et signale la première entrée corrompue.

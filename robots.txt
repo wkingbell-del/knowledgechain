@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://wkingbell-del.github.io/knowledgechain/sitemap.xml
